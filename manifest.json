@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 2,
+  "id": "claude-effort-slider",
+  "name": {
+    "en": "claude-effort-slider",
+    "zh-CN": "claude-effort-slider"
+  },
+  "version": "1.1.2",
+  "author": "HanMo-max",
+  "repository": "https://github.com/HanMo-max/claude-effort-slider",
+  "description": {
+    "en": "Replaces the reasoning-effort menu with a Codex-style centered slider card in Claude visual language. Best paired with Claude Style.",
+    "zh-CN": "将推理等级菜单替换为 Codex 风格的居中滑杆卡片，视觉采用 Claude 风格。搭配Claude风格主题食用风味更佳"
+  },
+  "details": {
+    "en": "## claude-effort-slider\n\nTurns the native thinking-effort radio list into a **Codex-style centered slider card**, crafted in Claude's warm visual language (best paired with **Claude Style**):\n\n- **1:1 Centered Slider Card**: Crisp layered borders & elevation, large live tier title (`Minimal` / `Low` / `Medium` / `High` / `Max` / `Ultra`), and a `Model ›` row that opens the native model list with one click.\n- **Tactile Magnetic Detents & Spring Motion**: Strong detent snapping on every stop, silky pointer drag + click selection, and stays open after picking a tier (click outside or press `Esc` to dismiss).\n- **Maxed-Out Codex Flowing Shimmer**: Dragging to the top tier triggers the signature Codex flowing violet shimmer, aura pulse, and burst animation (switchable to Claude terracotta in Studio).\n- **Bilingual & Keyboard Complete**: Supports Follow Host / Chinese / English language switching, full keyboard navigation (`←/→/↑/↓`, `Home/End`, `Enter/Space`, `Esc`), and an `Auto` capsule when offered by the model. Models without reasoning tiers are untouched.\n\n### Works with claude-style\n\nWhen `claude-style` is enabled, the card reads its live `--dsw-*` tokens — terracotta accent, ivory or ink surfaces, frosted menus, corner presets, high-contrast, and reduced-motion flags. Standalone it falls back to a faithful Claude palette of its own.\n\n### Studio Page\n\nThe bundled page provides a live playground (4-tier Claude, 6-tier Codex, or Auto layouts; light/dark preview) and preferences synced instantly to Web: language, maxed-out animation style, color source, title typeface, composer pill badge, magnetic detents, and motion.\n\n> If you also run `model-tier-picker`, disable it before enabling this extension — both replace the same menu.",
+    "zh-CN": "## claude-effort-slider\n\n将原生的思考强度单选列表替换为 **Codex 同款居中滑杆卡片**，视觉采用 Claude 暖调编辑风格，**搭配Claude风格主题食用风味更佳**：\n\n- **1:1 居中滑杆卡片**：清晰的边框层级与多层阴影、顶部大号实时档位标题（极低 / 低 / 中 / 高 / 极高 / Ultra），以及一键呼出原生模型列表的 `模型名 ›` 行。\n- **强磁吸刻度与灵动弹簧动效**：每个档位具备清晰的阻尼吸附与回弹反馈，支持点击与顺滑拖拽；选完档位后保持浮层展开方便继续微调（点击外部或按 `Esc` 关闭）。\n- **拉满流光动效**：拖到最高档时触发 Codex 同款流光紫光带、呼吸光晕与脉冲动画（也可在设置页切换为 Claude 暖陶土风格）。\n- **双语切换与完整键盘支持**：支持跟随宿主 / 中文 / English 切换，支持 `←/→/↑/↓`、`Home/End`、`Enter/Space`、`Esc`，模型含 `自动 / Auto` 档时提供独立切换胶囊；无推理等级的模型保持原生不变。\n\n### 与 claude-style 协同\n\n启用 `claude-style` 后，卡片实时消费其 `--dsw-*` 令牌（暖陶土主色、浅深色表面、毛玻璃、圆角、高对比与减弱动效标记）；独立运行时自动使用内置 Claude 配色。\n\n### 独立配置与预览页\n\n内置页面提供实时预览台（6 档 Codex / 4 档 Claude / 含 Auto 布局、浅深色切换）与偏好设置，实时同步至 Web 主界面：语言、拉满动效风格、配色来源、标题字体、输入框徽标、磁吸与动效开关。\n\n> 若同时启用 `model-tier-picker`（思考换挡），请先关闭它——两者接管同一个菜单。"
+  },
+  "categories": ["interface", "appearance"],
+  "icon": "assets/icon.png",
+  "screenshots": ["assets/preview-light.png", "assets/preview-dark.png"],
+  "page": {
+    "apiVersion": 1,
+    "entry": "page/index.mjs",
+    "style": "page/style.css",
+    "title": {
+      "en": "claude-effort-slider",
+      "zh-CN": "claude-effort-slider"
+    }
+  },
+  "web": {
+    "apiVersion": 1,
+    "entry": "web/index.mjs",
+    "style": "web/style.css"
+  }
+}

@@ -1,0 +1,643 @@
+/* web/style.css — Claude Effort Slider
+   1:1 Codex effort popover proportions infused with Claude warm editorial craft. */
+
+/* ── Native elements hidden via api.dom.mark(el, "hidden") ───────────────── */
+
+[data-cx-ext-claude-effort-slider-hidden] {
+  display: none !important;
+}
+
+/* ── Visually hidden focus holder to keep popover open on tier commit ────── */
+
+.ces-focus-hold {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  outline: none;
+  pointer-events: none;
+}
+
+/* ── Host menu container marked "card" — crisp single-frame elevation ────── */
+
+[data-cx-ext-claude-effort-slider-card] {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible !important;
+}
+
+/* ── Trigger badge marks (strictly model button only) ────────────────────── */
+
+[data-cx-ext-claude-effort-slider-trigger-dot]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--dsw-alias-brand-primary, #D97757);
+  flex: none;
+}
+
+/* ── Design tokens (harmonized with claude-style + standalone Claude fallback) */
+
+.ces-host {
+  --ces-accent: var(--dsw-alias-brand-primary, #C86C49);
+  --ces-fill-start: color-mix(in srgb, var(--ces-accent) 94%, #A84F2E);
+  --ces-fill-end: color-mix(in srgb, var(--ces-accent) 96%, #DA7D59);
+  --ces-card-bg: color-mix(in srgb, var(--dsw-specific-menu, #FFFFFF) 98%, #FAF8F4);
+  --ces-card-border: color-mix(in srgb, var(--dsw-alias-border-l2, #D8D4CA) 66%, rgba(20, 20, 19, 0.18));
+  --ces-card-shadow:
+    0 12px 32px -6px rgba(20, 20, 19, 0.15),
+    0 4px 12px -2px rgba(20, 20, 19, 0.08),
+    0 0 0 0.5px rgba(20, 20, 19, 0.06);
+  --ces-track-bg: color-mix(in srgb, var(--dsw-specific-selector, #E6E4DE) 86%, #DFDDD6);
+  --ces-track-ring: rgba(20, 20, 19, 0.08);
+  --ces-dot-empty: rgba(20, 20, 19, 0.28);
+  --ces-dot-filled: rgba(74, 34, 18, 0.62);
+  --ces-thumb-bg: #FFFFFF;
+  --ces-thumb-shadow:
+    0 2px 7px rgba(20, 20, 19, 0.18),
+    0 1px 2px rgba(20, 20, 19, 0.11),
+    0 0 0 0.5px rgba(20, 20, 19, 0.09);
+  --ces-thumb-shadow-drag:
+    0 5px 14px rgba(20, 20, 19, 0.24),
+    0 2px 5px rgba(20, 20, 19, 0.14),
+    0 0 0 0.5px rgba(20, 20, 19, 0.10);
+  --ces-text: var(--dsw-alias-label-primary, #141413);
+  --ces-text-2: var(--dsw-alias-label-secondary, #716E67);
+  --ces-text-3: var(--dsw-alias-label-tertiary, #949088);
+  --ces-title-muted: #58544E;
+  --ces-title-warm: color-mix(in srgb, var(--ces-accent) 52%, #3D1C0F);
+  --ces-title-deep: color-mix(in srgb, var(--ces-accent) 44%, #38180B);
+  --ces-title-peak: color-mix(in srgb, var(--ces-accent) 76%, #6B240C);
+  --ces-hover-wash: rgba(20, 20, 19, 0.055);
+  --ces-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --ces-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light dark;
+}
+
+body[data-ds-dark-theme] .ces-host,
+body.ds-dark-theme .ces-host {
+  --ces-accent: var(--dsw-alias-brand-primary, #D97757);
+  --ces-fill-start: color-mix(in srgb, var(--ces-accent) 82%, #8F4229);
+  --ces-fill-end: color-mix(in srgb, var(--ces-accent) 96%, #EB9476);
+  --ces-card-bg: color-mix(in srgb, var(--dsw-specific-menu, #2A2927) 96%, #32302D);
+  --ces-card-border: rgba(255, 255, 255, 0.16);
+  --ces-card-shadow:
+    0 16px 40px -6px rgba(0, 0, 0, 0.58),
+    0 4px 14px -2px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --ces-track-bg: color-mix(in srgb, var(--dsw-specific-selector, #383633) 90%, #262523);
+  --ces-track-ring: rgba(255, 255, 255, 0.08);
+  --ces-dot-empty: rgba(255, 255, 255, 0.28);
+  --ces-dot-filled: rgba(48, 20, 10, 0.62);
+  --ces-thumb-bg: #FAF8F5;
+  --ces-thumb-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.44),
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 0 0 0.5px rgba(255, 255, 255, 0.22);
+  --ces-thumb-shadow-drag:
+    0 6px 16px rgba(0, 0, 0, 0.56),
+    0 2px 6px rgba(0, 0, 0, 0.36),
+    0 0 0 0.5px rgba(255, 255, 255, 0.30);
+  --ces-text: var(--dsw-alias-label-primary, #FAF8F5);
+  --ces-text-2: var(--dsw-alias-label-secondary, #ADA69F);
+  --ces-text-3: var(--dsw-alias-label-tertiary, #8C857E);
+  --ces-title-muted: #B8B1A9;
+  --ces-title-warm: color-mix(in srgb, var(--ces-accent) 72%, #FFE8DF);
+  --ces-title-deep: color-mix(in srgb, var(--ces-accent) 82%, #FFE0D4);
+  --ces-title-peak: color-mix(in srgb, var(--ces-accent) 92%, #FFD6C7);
+  --ces-hover-wash: rgba(255, 255, 255, 0.08);
+}
+
+/* Lock authentic Claude terracotta regardless of claude-style preset */
+.ces-host[data-ces-color-source="terracotta"] {
+  --ces-accent: #C86E4B;
+}
+body[data-ds-dark-theme] .ces-host[data-ces-color-source="terracotta"],
+body.ds-dark-theme .ces-host[data-ces-color-source="terracotta"] {
+  --ces-accent: #DF8263;
+}
+
+/* ── Card shell (1:1 Codex compact floating card with unmistakable elevation) */
+
+@keyframes ces-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ces-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 288px;
+  max-width: min(304px, calc(100vw - 24px));
+  padding: 16px 18px 17px;
+  box-sizing: border-box;
+  background: var(--ces-card-bg);
+  border: 1px solid var(--ces-card-border);
+  border-radius: 22px;
+  box-shadow: var(--ces-card-shadow);
+  animation: ces-card-in 190ms var(--ces-ease) both;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ces-host[data-ces-frosted="1"] .ces-card {
+  background: color-mix(in srgb, var(--ces-card-bg) 82%, transparent);
+  backdrop-filter: blur(22px) saturate(1.45);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+}
+
+.ces-host[data-ces-corner="sharp"] .ces-card { border-radius: 12px; }
+.ces-host[data-ces-corner="soft"] .ces-card { border-radius: 26px; }
+.ces-host[data-ces-high-contrast="1"] .ces-card {
+  border-width: 1.5px;
+  border-color: var(--ces-text-2);
+}
+
+/* ── Header: tightly paired centered Effort Title + Model › ──────────────── */
+
+.ces-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 15px;
+  width: 100%;
+}
+
+@keyframes ces-title-pop {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(0, 3px, 0) scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0) scale(1.025);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ces-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", "SF Pro Display", -apple-system,
+    BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ces-title-muted);
+  transition: color 200ms var(--ces-ease), text-shadow 220ms var(--ces-ease);
+  min-height: 26px;
+}
+
+.ces-title--pop {
+  animation: ces-title-pop 220ms var(--ces-ease);
+}
+
+.ces-host[data-ces-title-font="serif"] .ces-title {
+  font-family: "Anthropic Serif", "ClaudeStyle Serif", "Iowan Old Style",
+    "Source Serif 4", Georgia, "Songti SC", serif;
+  font-size: 21px;
+  letter-spacing: 0.005em;
+}
+
+.ces-sparkle {
+  display: none;
+  flex: none;
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+/* Progressive Claude terracotta/espresso ink ramp (matches target 极高) */
+.ces-title[data-ces-level="medium"] { color: var(--ces-title-warm); }
+.ces-title[data-ces-level="high"],
+.ces-title[data-ces-level="xhigh"] { color: var(--ces-title-deep); }
+.ces-title[data-ces-level="max"],
+.ces-title[data-ces-level="auto"] { color: var(--ces-title-peak); }
+
+/* ── Codex Maxed-Out (拉满) flowing animation keyframes ───────────────────── */
+
+@keyframes ces-max-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes ces-shimmer-sweep {
+  0% { transform: translateX(-115%) skewX(-18deg); opacity: 0; }
+  18% { opacity: 0.72; }
+  65% { opacity: 0.55; }
+  100% { transform: translateX(260%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes ces-max-aura {
+  0%, 100% {
+    box-shadow:
+      0 0 14px -2px rgba(124, 92, 255, 0.44),
+      0 0 28px -6px rgba(154, 114, 255, 0.30);
+  }
+  50% {
+    box-shadow:
+      0 0 22px 0px rgba(139, 102, 255, 0.64),
+      0 0 38px -4px rgba(176, 122, 255, 0.44);
+  }
+}
+
+@keyframes ces-max-aura-terracotta {
+  0%, 100% {
+    box-shadow:
+      0 0 14px -2px color-mix(in srgb, var(--ces-accent) 42%, transparent),
+      0 0 26px -6px color-mix(in srgb, var(--ces-accent) 28%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 22px 0px color-mix(in srgb, var(--ces-accent) 62%, transparent),
+      0 0 36px -4px color-mix(in srgb, var(--ces-accent) 40%, transparent);
+  }
+}
+
+@keyframes ces-max-burst {
+  0% { box-shadow: inset 0 0 0 1px var(--ces-track-ring), 0 0 0 0 rgba(139, 102, 255, 0.52); }
+  100% { box-shadow: inset 0 0 0 1px var(--ces-track-ring), 0 0 0 11px rgba(139, 102, 255, 0); }
+}
+
+@keyframes ces-max-burst-terracotta {
+  0% { box-shadow: inset 0 0 0 1px var(--ces-track-ring), 0 0 0 0 color-mix(in srgb, var(--ces-accent) 55%, transparent); }
+  100% { box-shadow: inset 0 0 0 1px var(--ces-track-ring), 0 0 0 11px transparent; }
+}
+
+/* Maxed-out / Ultra flourish on title */
+.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-title[data-ces-maxed="1"] {
+  color: var(--ces-title-peak);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--ces-accent) 34%, transparent);
+}
+.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-title[data-ces-maxed="1"] .ces-sparkle {
+  display: inline-block;
+  color: var(--ces-accent);
+}
+
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[data-ces-maxed="1"] {
+  color: #6545F5;
+  text-shadow: 0 0 18px rgba(124, 92, 255, 0.30);
+}
+body[data-ds-dark-theme] .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[data-ces-maxed="1"],
+body.ds-dark-theme .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[data-ces-maxed="1"] {
+  color: #C0A6FF;
+  text-shadow: 0 0 20px rgba(167, 139, 250, 0.46);
+}
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[data-ces-maxed="1"] .ces-sparkle {
+  display: inline-block;
+  color: currentColor;
+}
+
+/* ── Model switcher row (`ChatGPT 6.2 Sol ›`) ────────────────────────────── */
+
+.ces-model-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 3px 10px;
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont,
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13.5px;
+  font-weight: 450;
+  line-height: 1.3;
+  color: var(--ces-text-2);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 150ms var(--ces-ease), background-color 150ms var(--ces-ease);
+}
+
+.ces-model-row:hover {
+  color: var(--ces-text);
+  background: var(--ces-hover-wash);
+}
+.ces-model-row:hover .ces-model-chevron {
+  transform: translateX(1.5px);
+  color: var(--ces-text);
+}
+.ces-model-row:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ces-accent) 65%, transparent);
+  outline-offset: 1px;
+}
+
+.ces-model-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ces-model-chevron {
+  flex: none;
+  color: var(--ces-text-3);
+  transition: transform 160ms var(--ces-spring), color 150ms var(--ces-ease);
+}
+
+/* ── Track (1:1 32px pill, 34px proud porcelain thumb, 4.5px crisp dots) ── */
+
+.ces-track-wrap {
+  width: 100%;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+
+.ces-track {
+  position: relative;
+  height: 32px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--ces-track-bg);
+  box-shadow: inset 0 0 0 1px var(--ces-track-ring);
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+  box-sizing: border-box;
+}
+
+/* Focus ring ONLY for keyboard users, never on pointer click */
+.ces-track:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--ces-track-ring),
+    0 0 0 2.5px color-mix(in srgb, var(--ces-accent) 42%, transparent);
+}
+
+.ces-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  min-width: 32px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--ces-fill-start), var(--ces-fill-end));
+  pointer-events: none;
+  transition:
+    width 260ms var(--ces-spring),
+    opacity 200ms var(--ces-ease),
+    background 240ms var(--ces-ease),
+    box-shadow 260ms var(--ces-ease);
+  will-change: width;
+}
+
+.ces-shimmer {
+  position: absolute;
+  inset: 0;
+  width: 46%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 48%,
+    rgba(255, 255, 255, 0.52) 52%,
+    transparent 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Codex maxed-out luminous flowing violet wave (1:1 video 00:02) */
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"] .ces-fill {
+  background: linear-gradient(
+    90deg,
+    #5846F0 0%,
+    #7B5DFA 28%,
+    #A978FF 52%,
+    #7457F8 76%,
+    #5846F0 100%
+  );
+  background-size: 220% 100%;
+  animation:
+    ces-max-flow 2.4s ease-in-out infinite,
+    ces-max-aura 2.2s ease-in-out infinite;
+}
+
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"] .ces-track--max-burst {
+  animation: ces-max-burst 480ms var(--ces-ease);
+}
+
+/* Claude terracotta maxed-out flowing ember wave */
+.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"] .ces-fill {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ces-accent) 88%, #A34424) 0%,
+    var(--ces-accent) 35%,
+    color-mix(in srgb, var(--ces-accent) 72%, #FFB599) 55%,
+    var(--ces-accent) 80%,
+    color-mix(in srgb, var(--ces-accent) 88%, #A34424) 100%
+  );
+  background-size: 220% 100%;
+  animation:
+    ces-max-flow 2.6s ease-in-out infinite,
+    ces-max-aura-terracotta 2.4s ease-in-out infinite;
+}
+
+.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"] .ces-track--max-burst {
+  animation: ces-max-burst-terracotta 480ms var(--ces-ease);
+}
+
+.ces-card[data-ces-maxed="1"] .ces-shimmer {
+  animation: ces-shimmer-sweep 2.1s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"] .ces-thumb {
+  box-shadow:
+    0 2px 10px rgba(108, 76, 245, 0.36),
+    0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+/* Instant 60fps cursor tracking while dragging; crisp elastic snap on detent crossover */
+.ces-card[data-ces-dragging="1"] .ces-fill,
+.ces-card[data-ces-dragging="1"] .ces-thumb {
+  transition:
+    transform 140ms var(--ces-spring),
+    box-shadow 140ms var(--ces-ease),
+    opacity 160ms var(--ces-ease);
+}
+
+.ces-card[data-ces-dragging="1"][data-ces-snapping="1"] .ces-fill {
+  transition:
+    width 90ms cubic-bezier(0.22, 1.38, 0.36, 1),
+    opacity 160ms var(--ces-ease);
+}
+
+.ces-card[data-ces-dragging="1"][data-ces-snapping="1"] .ces-thumb {
+  transition:
+    left 90ms cubic-bezier(0.22, 1.38, 0.36, 1),
+    transform 140ms var(--ces-spring),
+    box-shadow 140ms var(--ces-ease);
+}
+
+@keyframes ces-thumb-detent {
+  0% { transform: scale(1.09); }
+  42% { transform: scale(0.95); }
+  100% { transform: scale(1.09); }
+}
+
+.ces-thumb--detent {
+  animation: ces-thumb-detent 150ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+/* Dots */
+.ces-dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ces-dot {
+  position: absolute;
+  top: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  margin: -2.25px 0 0 -2.25px;
+  border-radius: 50%;
+  background: var(--ces-dot-empty);
+  transition:
+    background-color 180ms var(--ces-ease),
+    transform 180ms var(--ces-spring),
+    opacity 140ms var(--ces-ease);
+}
+
+.ces-dot--filled {
+  background: var(--ces-dot-filled);
+  transform: scale(1.06);
+}
+
+.ces-dot--under-thumb {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.ces-dot--disabled {
+  opacity: 0.35;
+}
+
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"] .ces-dot--filled {
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.ces-host[data-ces-high-contrast="1"] .ces-dot { background: var(--ces-text-3); }
+.ces-host[data-ces-high-contrast="1"] .ces-dot--filled { background: var(--ces-text); }
+
+/* Thumb: 34px porcelain knob (1px proud over 32px pill, 1:1 with target) */
+.ces-thumb {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: var(--ces-thumb-bg);
+  box-shadow: var(--ces-thumb-shadow);
+  pointer-events: none;
+  transition:
+    left 260ms var(--ces-spring),
+    transform 180ms var(--ces-spring),
+    box-shadow 180ms var(--ces-ease);
+  will-change: left, transform;
+}
+
+.ces-track:hover .ces-thumb {
+  transform: scale(1.04);
+}
+
+.ces-card[data-ces-dragging="1"] .ces-thumb {
+  transform: scale(1.09);
+  box-shadow: var(--ces-thumb-shadow-drag);
+}
+
+/* ── Auto capsule (only rendered when model offers Auto/Default) ─────────── */
+
+.ces-auto-btn {
+  margin-top: 12px;
+  padding: 5px 16px;
+  font-family: "Anthropic Sans", "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont,
+    "PingFang SC", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ces-text-2);
+  background: var(--ces-track-bg);
+  border: 1px solid var(--ces-track-ring);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 160ms var(--ces-ease),
+    background-color 160ms var(--ces-ease),
+    border-color 160ms var(--ces-ease),
+    transform 140ms var(--ces-spring);
+}
+.ces-auto-btn:hover {
+  color: var(--ces-text);
+  background: color-mix(in srgb, var(--ces-track-bg) 82%, var(--ces-text) 8%);
+}
+.ces-auto-btn:active {
+  transform: scale(0.96);
+}
+.ces-auto-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ces-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+.ces-auto-btn[data-ces-active="1"] {
+  color: #FFFFFF;
+  background: var(--ces-accent);
+  border-color: transparent;
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--ces-accent) 55%, transparent);
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────── */
+
+.ces-host[data-ces-motion="0"] .ces-card,
+.ces-host[data-ces-motion="0"] .ces-title,
+.ces-host[data-ces-motion="0"] .ces-fill,
+.ces-host[data-ces-motion="0"] .ces-shimmer,
+.ces-host[data-ces-motion="0"] .ces-track,
+.ces-host[data-ces-motion="0"] .ces-thumb,
+.ces-host[data-ces-motion="0"] .ces-dot,
+.ces-host[data-ces-motion="0"] .ces-model-chevron {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ces-card,
+  .ces-title,
+  .ces-fill,
+  .ces-shimmer,
+  .ces-track,
+  .ces-thumb,
+  .ces-dot,
+  .ces-model-chevron,
+  .ces-auto-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
