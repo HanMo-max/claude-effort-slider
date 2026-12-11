@@ -5,7 +5,7 @@ import {
   applySettingAttrs,
   resolveEffectiveLocale,
 } from "../shared/settings.mjs";
-import { mountSlider } from "../shared/slider-core.mjs";
+import { mountPickerView } from "../shared/picker-view.mjs";
 
 // ── Localisation ──────────────────────────────────────────────────────────
 
@@ -14,7 +14,7 @@ const L = {
     title: "Claude Effort Studio",
     subtitle: "Live preview and preferences for the Effort Slider",
     previewHeading: "Live Preview",
-    previewDesc: "Drag the slider to feel the magnetic snap — pull all the way right for the maxed-out wave.",
+    previewDesc: "Drag to feel the magnetic snap and pull right for the maxed-out wave. Click the model name to open the model list; the bolt in the corner toggles Fast.",
     prefHeading: "Preferences",
     layoutLabel: "Tier layout",
     layout6: "6-tier (Codex)",
@@ -27,9 +27,6 @@ const L = {
     langAuto: "Follow host",
     langZh: "中文",
     langEn: "English",
-    colorSourceLabel: "Color source",
-    colorFollowCS: "Follow claude-style (recommended)",
-    colorTerracotta: "Always Claude terracotta",
     ultraStyleLabel: "Maxed-out animation",
     ultraCodex: "Codex flowing violet (default)",
     ultraClaude: "Claude flowing terracotta",
@@ -41,9 +38,9 @@ const L = {
     badgeDot: "Warm dot accent",
     magnetLabel: "Magnetic detents",
     motionLabel: "Enable spring & flow motion",
-    noteHeading: "Integration notes",
-    noteCS: "When claude-style is enabled, the slider card reads its live --dsw-* tokens: terracotta accent, surfaces, frosted menus, corner presets, high-contrast and reduced-motion flags.",
-    noteMTP: "⚠ If model-tier-picker is also enabled, disable it first — both override the same menu.",
+    noteHeading: "Notes",
+    noteCS: "Runs on its own with a built-in Claude palette that follows the host's light or dark theme. Best paired with Claude Style.",
+    noteMTP: "⚠ If intelligence-picker or model-tier-picker is also enabled, disable it first. They replace the same model menu.",
     saved: "Saved",
     modelRow6: "ChatGPT 6.2 Sol",
     modelRow4: "Claude 4.5 Sonnet",
@@ -52,7 +49,7 @@ const L = {
     title: "Claude 思考滑杆工作室",
     subtitle: "1:1 实时预览与偏好配置",
     previewHeading: "实时预览台",
-    previewDesc: "左右拖动感受连续磁吸与弹簧手感，拉到最右满档即可预览 Codex 同款流光动效。",
+    previewDesc: "左右拖动感受磁吸与弹簧手感，拉到最右可预览满档流光。点击模型名切换到模型列表，左上角闪电可开关 Fast。",
     prefHeading: "偏好配置",
     layoutLabel: "档位布局",
     layout6: "6 档（Codex）",
@@ -65,9 +62,6 @@ const L = {
     langAuto: "跟随宿主",
     langZh: "中文",
     langEn: "English",
-    colorSourceLabel: "配色来源",
-    colorFollowCS: "跟随 claude-style（推荐）",
-    colorTerracotta: "始终锁定 Claude 暖陶土",
     ultraStyleLabel: "拉满动效风格",
     ultraCodex: "Codex 流光紫（默认）",
     ultraClaude: "Claude 暖陶土流光",
@@ -79,14 +73,21 @@ const L = {
     badgeDot: "暖陶土圆点",
     magnetLabel: "磁吸刻度阻力",
     motionLabel: "启用弹簧与拉满流光动效",
-    noteHeading: "协同说明",
-    noteCS: "启用 claude-style 后，滑杆卡片实时消费其 --dsw-* 令牌：主色、表面色、毛玻璃、圆角、高对比度与减弱动效标记。",
-    noteMTP: "⚠ 若同时启用了 model-tier-picker（思考换挡），请先关闭它——两者接管同一个菜单。",
+    noteHeading: "说明",
+    noteCS: "独立运行，内置 Claude 配色并跟随宿主明暗主题。搭配 Claude 风格主题食用风味更佳。",
+    noteMTP: "⚠ 若同时启用了 intelligence-picker（Codex 风格模型选择器）或 model-tier-picker（思考换挡），请先关闭它们，它们接管的是同一个模型菜单。",
     saved: "已保存",
     modelRow6: "ChatGPT 6.2 Sol",
     modelRow4: "Claude 4.5 Sonnet",
   },
 };
+
+// Demo catalog for the preview (> 8 entries so search shows up).
+const DEMO_MODELS = [
+  "ChatGPT 6.2 Sol", "Claude 4.5 Sonnet", "Claude Opus 5.5", "Claude Haiku 5.5",
+  "Gemini 3 Pro", "DeepSeek V4", "Qwen 3.5 Max", "Kimi K3", "GLM 5", "Grok 5",
+];
+const NO_THINKING_MODELS = new Set(["Grok 5", "GLM 5"]);
 
 function getTierPreset(key, isZh) {
   const presets = {
@@ -129,9 +130,54 @@ export async function mount(root, api) {
   let previewLayout = "layout6";
   let previewDark = api.colorScheme === "dark";
   let sliderInstance = null;
+  // Preview-only state (never persisted)
+  let demoModel = null;
+  let demoFavorites = new Set(["Claude 4.5 Sonnet"]);
+  let demoFastMode = "standard";
+  let demoRefreshing = false;
+  let demoIndex = null;
+  let demoAuto = false;
+  let refreshTimer = null;
   let savedTimer = null;
   let previewStage = null;
   let savedEl = null;
+
+  function demoState() {
+    const isZh = locale === "zh-CN";
+    const t = L[locale];
+    const current = demoModel ?? (previewLayout === "layout6" ? t.modelRow6 : t.modelRow4);
+    const noThinking = NO_THINKING_MODELS.has(current);
+    const stops = noThinking ? [] : getTierPreset(previewLayout, isZh);
+    const autoOption = !noThinking && previewLayout === "layoutAuto"
+      ? { id: "auto", nativeLabel: isZh ? "自动" : "Auto" }
+      : null;
+    const fav = DEMO_MODELS.filter((m) => demoFavorites.has(m));
+    const rest = DEMO_MODELS.filter((m) => !demoFavorites.has(m));
+    const defaultIndex = previewLayout === "layout6" ? 3 : 2;
+    return {
+      stops,
+      autoOption,
+      currentIndex: demoAuto ? -1 : Math.min(demoIndex ?? defaultIndex, Math.max(0, stops.length - 1)),
+      isAuto: demoAuto && Boolean(autoOption),
+      modelName: current,
+      models: [...fav, ...rest].map((label) => ({
+        key: label, label, checked: label === current, disabled: false,
+        favorite: demoFavorites.has(label), favoriteDisabled: false,
+      })),
+      fast: {
+        enabled: demoFastMode !== "standard",
+        mode: demoFastMode,
+        hasUltrafast: previewLayout === "layout6",
+        disabled: false,
+      },
+      refresh: { disabled: demoRefreshing, refreshing: demoRefreshing },
+      disabled: false,
+    };
+  }
+
+  function refreshPreview() {
+    if (!disposed && sliderInstance) sliderInstance.update(demoState());
+  }
 
   function buildPreview() {
     if (disposed || !previewStage) return;
@@ -142,30 +188,54 @@ export async function mount(root, api) {
     previewStage.replaceChildren();
     previewStage.dataset.dark = previewDark ? "1" : "0";
 
-    const isZh = locale === "zh-CN";
-    const t = L[locale];
-    const preset = getTierPreset(previewLayout, isZh);
-    const autoOption = previewLayout === "layoutAuto"
-      ? { id: "auto", nativeLabel: isZh ? "自动" : "Auto" }
-      : null;
-
     const host = document.createElement("div");
     host.className = "ces-host";
     applySettingAttrs(host, settings);
     previewStage.append(host);
 
-    sliderInstance = mountSlider(host, {
-      stops: preset,
-      autoOption,
-      currentIndex: previewLayout === "layout6" ? 3 : 2,
-      isAuto: false,
+    sliderInstance = mountPickerView(host, {
       settings,
       locale,
-      modelName: previewLayout === "layout6" ? t.modelRow6 : t.modelRow4,
       signal: api.signal,
-      onSelect() {},
-      onModelClick() {},
+      onSelectTier(stop, isAuto) {
+        demoAuto = Boolean(isAuto);
+        if (!isAuto) demoIndex = demoState().stops.findIndex((s) => s.id === stop.id);
+        return true;
+      },
+      onToggleFast(mode = "fast") {
+        const want = mode === "ultrafast" ? "ultrafast" : "fast";
+        demoFastMode = demoFastMode === want ? "standard" : want;
+        refreshPreview();
+      },
+      onSelectModel(key) {
+        const wasCurrent = key === demoState().modelName;
+        demoModel = key;
+        refreshPreview();
+        if (sliderInstance.sliderAvailable()) sliderInstance.setView("slider", { focus: true });
+        else if (wasCurrent) sliderInstance.focus(true);
+      },
+      onFavorite(key) {
+        if (demoFavorites.has(key)) demoFavorites.delete(key);
+        else demoFavorites.add(key);
+        refreshPreview();
+      },
+      onRefresh() {
+        demoRefreshing = true;
+        refreshPreview();
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          demoRefreshing = false;
+          refreshPreview();
+        }, 1200);
+      },
+      onClose() {
+        sliderInstance?.reset();
+        refreshPreview();
+        sliderInstance?.focus(true);
+      },
+      allowSearchRefocus: () => false,
     });
+    sliderInstance.update(demoState());
   }
 
   function showSaved() {
@@ -300,6 +370,9 @@ export async function mount(root, api) {
         b.setAttribute("aria-checked", String(b === btn)));
       if (seg.dataset.cesSeg === "layout") {
         previewLayout = btn.dataset.value;
+        demoIndex = null;
+        demoAuto = false;
+        demoModel = null;
       } else if (seg.dataset.cesSeg === "theme") {
         previewDark = btn.dataset.value === "dark";
       }
@@ -328,9 +401,6 @@ export async function mount(root, api) {
       row(t.ultraStyleLabel, select("ces-ultra-style",
         [["codex-amethyst", t.ultraCodex], ["claude-terracotta", t.ultraClaude]],
         settings.ultraStyle, (v) => saveSetting("ultraStyle", v))),
-      row(t.colorSourceLabel, select("ces-color-source",
-        [["follow-claude-style", t.colorFollowCS], ["terracotta", t.colorTerracotta]],
-        settings.colorSource, (v) => saveSetting("colorSource", v))),
       row(t.titleFontLabel, select("ces-title-font",
         [["sans", t.fontSans], ["serif", t.fontSerif]],
         settings.titleFont, (v) => saveSetting("titleFont", v))),
@@ -387,7 +457,6 @@ export async function mount(root, api) {
       else if (el.value !== val) el.value = val;
     };
     setVal("ces-language", settings.language);
-    setVal("ces-color-source", settings.colorSource);
     setVal("ces-ultra-style", settings.ultraStyle);
     setVal("ces-title-font", settings.titleFont);
     setVal("ces-badge-style", settings.badgeStyle);
@@ -417,6 +486,8 @@ export async function mount(root, api) {
     }
     clearTimeout(savedTimer);
     savedTimer = null;
+    clearTimeout(refreshTimer);
+    refreshTimer = null;
     stopLocale?.();
     stopColor?.();
     stopStorage?.();

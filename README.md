@@ -1,6 +1,6 @@
 # claude-effort-slider
 
-A pure-frontend [CodexHost](https://github.com/BytePioneer-AI/codex-host) Host Extension (`manifestVersion: 2`) that replaces the native reasoning-effort radio list in CodexHost Web with a **Codex-style centered slider card**, styled in Claude's warm editorial visual language.
+A pure-frontend [CodexHost](https://github.com/BytePioneer-AI/codex-host) Host Extension (`manifestVersion: 2`) that replaces the composer model menu in CodexHost Web with a **Codex-style popover**: a magnetic thinking slider, an in-place model list and a Fast bolt in one card, styled in Claude's warm editorial visual language. It runs on its own.
 
 > 搭配 [Claude 风格主题 (`claude-style`)](https://github.com/Solren-zhen/codexhost-claude-style) 食用风味更佳。
 
@@ -11,23 +11,22 @@ A pure-frontend [CodexHost](https://github.com/BytePioneer-AI/codex-host) Host E
 
 ## Features
 
-- **1:1 Codex-Style Centered Slider Card**: Crisp hairline border & layered elevation, large live tier title (`Minimal` / `Low` / `Medium` / `High` / `Max` / `Ultra`), and a `Model ›` row to open the native model picker with one click.
-- **Tactile Magnetic Detents & Spring Motion**: Distinct magnetic detent pull at every stop with spring snapping on drag and click. Keeps the popover open after selecting a tier so you can fine-tune freely (click outside or press `Esc` to dismiss).
-- **Maxed-Out Flowing Shimmer**: Dragging to the highest tier triggers the signature Codex flowing violet light-wave, breathing aura, and burst animation (switchable to Claude terracotta in the Studio page).
-- **Bilingual & Keyboard Complete**: Follow Host / 中文 / English language switch, full keyboard navigation (`←/→/↑/↓`, `Home/End`, `Enter/Space`, `Esc`), and an `Auto` capsule when the active model supports it. Models without reasoning tiers stay untouched.
-- **Pure Frontend (`web` + `page`, no `backend`)**: Zero Node background processes, zero external network requests.
-
-### Works with `claude-style`
-
-When [claude-style](https://github.com/Solren-zhen/codexhost-claude-style) is enabled, the card dynamically reads its live `--dsw-*` design tokens — terracotta accent, ivory/ink surfaces, frosted menus, corner presets, high-contrast, and reduced-motion flags. Standalone, it falls back to a faithful built-in Claude palette.
+- **One popover, two views**: the thinking slider opens first. Click `Model ›` to switch to the model list inside the same card; picking a model returns to the slider. Models without thinking tiers open the list directly.
+- **Model list**: follows the host order with favorites first, a search box above 8 models, the refresh button, and in-place star/unstar.
+- **Fast & Ultrafast bolts**: the standalone speed control moves into the card — single bolt (`⚡`, top-left) toggles `Fast`, and on Ultrafast-capable models a distinct twin bolt (`⚡⚡`, top-right) toggles `Ultrafast`. The composer button mirrors the active single or twin bolt before the model name.
+- **Per-tier high-contrast spectrum & backwards particles**: each tier has a distinct minimalist color (`None` sage → `Low` emerald → `Medium` golden amber → `High` terracotta → `Extra High` crimson → `Max` plum → `Ultra` flowing violet) synced across the tier title, card model row, slider fill, and composer model name (WCAG AA compliant in light and dark). Enabling `Fast` activates backwards-streaming particles while keeping the tier color; `Maxed + Fast` accelerates them further, and `Ultrafast` engages a denser 3rd warp particle layer.
+- **Tactile magnetic slider**: strong detents with spring snapping, a locked popover anchor once opened (no jitter when label width changes), and an `Auto` capsule when offered.
+- **Bilingual & keyboard complete**: Follow Host / 中文 / English; `←/→/↑/↓`, `Home/End`, `Enter/Space` on the slider; `↑/↓`, `Enter` in search, `Tab` cycling and `Esc` to close.
+- **Standalone**: a built-in Claude palette for light and dark that follows the host theme (`body[data-ds-dark-theme]`). No other extension is required.
+- **Pure frontend (`web` + `page`, no `backend`)**: selection, favorites, refresh and errors are still handled by CodexHost's own model control, whose official menu is opened invisibly for a moment to read or click.
 
 ### Studio Page
 
 Open **claude-effort-slider** from CodexHost **Extensions** tab bar (Web) or **Settings → Extension pages** (Desktop) for:
-- **Live Playground**: 6-tier Codex, 4-tier Claude, or Auto layouts with light/dark preview.
-- **Preferences** (synced live via `api.storage`): language, maxed-out animation style, color source, title typeface, composer pill badge, magnetic detents, and motion toggle.
+- **Live Playground**: 6-tier Codex, 4-tier Claude, or Auto layouts with light/dark preview, a demo model list (search, favorites, refresh) and the Fast bolt.
+- **Preferences** (synced live via `api.storage`): language, maxed-out animation style, title typeface, composer pill, magnetic detents, and motion toggle.
 
-> **Note:** If you also have `model-tier-picker` enabled, disable it first — both extensions replace the same thinking-effort menu.
+> **Note:** If you also have `intelligence-picker` or `model-tier-picker` enabled, disable it first. They replace the same model menu.
 
 ## Installation
 
@@ -37,7 +36,7 @@ Open CodexHost **Extensions** workspace, search for **`claude-effort-slider`**, 
 
 ### From GitHub Release `.zip`
 
-1. Download `claude-effort-slider-v1.1.2.zip` from [Releases](https://github.com/HanMo-max/claude-effort-slider/releases/latest).
+1. Download `claude-effort-slider-v1.2.0.zip` from [Releases](https://github.com/HanMo-max/claude-effort-slider/releases/latest).
 2. Import the `.zip` file in CodexHost **Extensions → Import** and enable it.
 
 ## Development
@@ -47,11 +46,14 @@ Open CodexHost **Extensions** workspace, search for **`claude-effort-slider`**, 
 node --check shared/*.mjs web/index.mjs page/index.mjs
 ```
 
-- `web/index.mjs` & `web/style.css` — Web host injection (mounts the slider card into the thinking-effort menu portal).
+- `web/index.mjs` & `web/style.css` — Web host injection: intercepts the composer model button, renders the popover, and drives the host's official menu.
 - `page/index.mjs` & `page/style.css` — Cross-platform Studio preview & preferences page.
 - `shared/tiers.mjs` — Reasoning tier parsing & bilingual normalization.
 - `shared/settings.mjs` — Settings defaults, normalization, and locale resolution.
-- `shared/slider-core.mjs` — Shared magnetic detent slider widget.
+- `shared/slider-core.mjs` — Shared magnetic detent slider widget (with the Fast bolt toggle).
+- `shared/model-list.mjs` — Shared in-popover model list view.
+- `shared/picker-view.mjs` — Two-view shell (slider ⇄ model list), focus and keyboard handling.
+- `shared/icons.mjs` — Inline SVG icons.
 
 ## License
 

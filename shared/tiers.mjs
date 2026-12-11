@@ -70,6 +70,24 @@ export function canonicalId(rawLabel, rawId) {
   return String(rawLabel).normalize("NFC").trim().toLowerCase().replace(/\s+/g, "-");
 }
 
+function ladderRank(option) {
+  const word = option?.id === "ultracode" ? "ultra" : option?.id;
+  const i = LADDER.indexOf(word);
+  return i >= 0 ? i : undefined;
+}
+
+/**
+ * Order known strength tiers low → high while keeping unknown options
+ * (Auto, provider-specific labels) in their original slots.
+ */
+export function orderStops(options) {
+  const ranked = options
+    .filter((o) => ladderRank(o) !== undefined)
+    .sort((a, b) => ladderRank(a) - ladderRank(b));
+  let next = 0;
+  return options.map((o) => (ladderRank(o) === undefined ? o : ranked[next++]));
+}
+
 /** Estimate a 0..1 strength level from a canonical id plus sibling ordering. */
 export function estimateLevel(id, stops = []) {
   if (stops.length > 0) {

@@ -1,6 +1,26 @@
 // shared/slider-core.mjs — Codex-faithful Claude-styled tactile slider (web + page)
 
 import { isExtremeId } from "./tiers.mjs";
+import { icon } from "./icons.mjs";
+
+const FAST_TEXT = {
+  zh: {
+    on: "Fast 已开启 · 点击关闭",
+    off: "Fast 已关闭 · 点击开启",
+    detail: "Fast 模式：优先处理请求，可能增加额度消耗。",
+    ultraOn: "Ultrafast 已开启 · 点击关闭",
+    ultraOff: "Ultrafast 已关闭 · 点击开启",
+    ultraDetail: "Ultrafast 模式：极速响应，会显著增加额度消耗。",
+  },
+  en: {
+    on: "Fast is on · Click to disable",
+    off: "Fast is off · Click to enable",
+    detail: "Fast mode prioritizes requests and may increase usage.",
+    ultraOn: "Ultrafast is on · Click to disable",
+    ultraOff: "Ultrafast is off · Click to enable",
+    ultraDetail: "Ultrafast mode delivers maximum speed with higher usage.",
+  },
+};
 
 const TIER_LABELS_ZH = {
   none: "无", off: "关", minimal: "轻度", low: "轻度",
@@ -106,7 +126,7 @@ function magneticFraction(rawFraction, stopCount, enabled) {
 export function mountSlider(root, opts) {
   const {
     stops, autoOption, settings,
-    onSelect, onModelClick, modelName = "", signal,
+    onSelect, onModelClick, onFastToggle, onPreviewTier, modelName = "", signal,
   } = opts;
 
   let currentLocale = opts.locale || "en";
@@ -121,6 +141,7 @@ export function mountSlider(root, opts) {
   let dragActive = false;
   let activePointerId = null;
   let lastRenderedTitle = "";
+  let lastTierNotify = "";
   let wasMaxed = false;
   let lastDragIndex = -1;
   let popTimer = null;
@@ -146,9 +167,34 @@ export function mountSlider(root, opts) {
   const sparkleEl = createSparkleSvg();
   titleEl.append(titleText, sparkleEl);
 
+  // Fast toggle (top-left corner; absolutely positioned so the title stays centered)
+  const fastBtn = document.createElement("button");
+  fastBtn.type = "button";
+  fastBtn.className = "ces-fast";
+  fastBtn.setAttribute("role", "menuitemcheckbox");
+  fastBtn.setAttribute("aria-checked", "false");
+  fastBtn.hidden = true;
+  fastBtn.append(
+    icon("bolt", { size: 16, className: "ces-fast-off" }),
+    icon("bolt", { size: 16, filled: true, className: "ces-fast-on" }),
+  );
+  // Ultrafast toggle (top-right corner; distinct twin-bolt icon, only on models supporting Ultrafast)
+  const ultrafastBtn = document.createElement("button");
+  ultrafastBtn.type = "button";
+  ultrafastBtn.className = "ces-ultrafast";
+  ultrafastBtn.setAttribute("role", "menuitemcheckbox");
+  ultrafastBtn.setAttribute("aria-checked", "false");
+  ultrafastBtn.hidden = true;
+  ultrafastBtn.append(
+    icon("doubleBolt", { size: 16, strokeWidth: 1.65, className: "ces-fast-off" }),
+    icon("doubleBolt", { size: 16, strokeWidth: 1.65, filled: true, className: "ces-fast-on" }),
+  );
+  let fastState = null;
+
   const modelRow = document.createElement("button");
   modelRow.className = "ces-model-row";
   modelRow.type = "button";
+  modelRow.dataset.cesInteractive = "1";
   const modelNameEl = document.createElement("span");
   modelNameEl.className = "ces-model-name";
   modelNameEl.textContent = modelName;
@@ -171,10 +217,19 @@ export function mountSlider(root, opts) {
 
   const fill = document.createElement("div");
   fill.className = "ces-fill";
+  const particlesFar = document.createElement("span");
+  particlesFar.className = "ces-particles ces-particles--far";
+  particlesFar.setAttribute("aria-hidden", "true");
+  const particlesNear = document.createElement("span");
+  particlesNear.className = "ces-particles ces-particles--near";
+  particlesNear.setAttribute("aria-hidden", "true");
+  const particlesWarp = document.createElement("span");
+  particlesWarp.className = "ces-particles ces-particles--warp";
+  particlesWarp.setAttribute("aria-hidden", "true");
   const shimmer = document.createElement("span");
   shimmer.className = "ces-shimmer";
   shimmer.setAttribute("aria-hidden", "true");
-  fill.append(shimmer);
+  fill.append(particlesFar, particlesNear, particlesWarp, shimmer);
 
   const dotsEl = document.createElement("div");
   dotsEl.className = "ces-dots";
@@ -194,7 +249,7 @@ export function mountSlider(root, opts) {
     autoBtn.textContent = autoText();
   }
 
-  card.append(header, trackWrap);
+  card.append(fastBtn, ultrafastBtn, header, trackWrap);
   if (autoBtn) card.append(autoBtn);
   root.append(card);
 
@@ -276,7 +331,7 @@ export function mountSlider(root, opts) {
     setStyle(
       fill,
       "opacity",
-      auto ? "0.28" : (visualIndex === 0 && continuousFraction === null && stops.length > 1 ? "0.22" : "1"),
+      auto ? "0.28" : "1",
     );
 
     const stop = auto ? null : stops[visualIndex];
@@ -288,6 +343,12 @@ export function mountSlider(root, opts) {
     setData(card, "cesExtreme", extreme ? "1" : "0");
     setData(card, "cesLevel", auto ? "auto" : (stop?.id ?? ""));
     setData(card, "cesAuto", auto ? "1" : "0");
+
+    const tierSig = `${auto ? "auto" : (stop?.id ?? "")}|${maxed ? "1" : "0"}`;
+    if (tierSig !== lastTierNotify) {
+      lastTierNotify = tierSig;
+      onPreviewTier?.(stop, Boolean(auto), maxed);
+    }
 
     if (maxed && !wasMaxed && lastRenderedTitle) {
       triggerMaxBurst();
@@ -518,8 +579,61 @@ export function mountSlider(root, opts) {
   }
 
   function onModelRowClick() {
+    if (modelRow.dataset.cesInteractive !== "1") return;
     onModelClick?.();
   }
+
+  function onFastClick(e) {
+    e.preventDefault();
+    if (!fastState || fastState.disabled) return;
+    onFastToggle?.("fast");
+  }
+
+  function onUltrafastClick(e) {
+    e.preventDefault();
+    if (!fastState || fastState.disabled || !fastState.hasUltrafast) return;
+    onFastToggle?.("ultrafast");
+  }
+
+  function renderFast() {
+    fastBtn.hidden = !fastState;
+    ultrafastBtn.hidden = !fastState?.hasUltrafast;
+    if (!fastState) {
+      setData(card, "cesFast", "0");
+      setData(card, "cesFastMode", "standard");
+      return;
+    }
+    const txt = currentLocale.startsWith("zh") ? FAST_TEXT.zh : FAST_TEXT.en;
+    const mode = fastState.mode ?? (fastState.enabled ? "fast" : "standard");
+    const fastOn = mode === "fast";
+    const ultraOn = mode === "ultrafast";
+    const anyOn = fastOn || ultraOn;
+
+    const fastLabel = fastOn ? txt.on : txt.off;
+    fastBtn.disabled = Boolean(fastState.disabled);
+    setAttr(fastBtn, "aria-checked", String(fastOn));
+    setData(fastBtn, "cesOn", fastOn ? "1" : "0");
+    setData(fastBtn, "cesMode", mode);
+    setAttr(fastBtn, "aria-label", fastLabel);
+    setAttr(fastBtn, "title", `${fastLabel}\n${txt.detail}`);
+
+    if (fastState.hasUltrafast) {
+      const ultraLabel = ultraOn ? txt.ultraOn : txt.ultraOff;
+      ultrafastBtn.disabled = Boolean(fastState.disabled);
+      setAttr(ultrafastBtn, "aria-checked", String(ultraOn));
+      setData(ultrafastBtn, "cesOn", ultraOn ? "1" : "0");
+      setAttr(ultrafastBtn, "aria-label", ultraLabel);
+      setAttr(ultrafastBtn, "title", `${ultraLabel}\n${txt.ultraDetail}`);
+    }
+
+    setData(card, "cesFast", anyOn ? "1" : "0");
+    setData(card, "cesFastMode", mode);
+  }
+
+  function renderModelRowLabel() {
+    setAttr(modelRow, "aria-label", `${currentLocale.startsWith("zh") ? "选择模型" : "Select model"}: ${modelNameEl.textContent}`);
+  }
+  renderModelRowLabel();
 
   function onAutoBtnClick() {
     if (!autoOption || autoOption.disabled) return;
@@ -546,6 +660,8 @@ export function mountSlider(root, opts) {
   track.addEventListener("lostpointercapture", onPointerCancel);
   track.addEventListener("keydown", onKeyDown);
   modelRow.addEventListener("click", onModelRowClick);
+  fastBtn.addEventListener("click", onFastClick);
+  ultrafastBtn.addEventListener("click", onUltrafastClick);
   if (autoBtn) autoBtn.addEventListener("click", onAutoBtnClick);
 
   let destroyed = false;
@@ -565,6 +681,8 @@ export function mountSlider(root, opts) {
     track.removeEventListener("lostpointercapture", onPointerCancel);
     track.removeEventListener("keydown", onKeyDown);
     modelRow.removeEventListener("click", onModelRowClick);
+    fastBtn.removeEventListener("click", onFastClick);
+    ultrafastBtn.removeEventListener("click", onUltrafastClick);
     if (autoBtn) autoBtn.removeEventListener("click", onAutoBtnClick);
     if (signal) signal.removeEventListener("abort", destroy);
     card.remove();
@@ -581,6 +699,8 @@ export function mountSlider(root, opts) {
       currentLocale = nextLocale;
       setAttr(track, "aria-label", currentLocale.startsWith("zh") ? "思考强度" : "Thinking intensity");
       renderView(previewIsAuto ? 0 : previewIndex, previewIsAuto, false);
+      renderFast();
+      renderModelRowLabel();
     },
     updateIndex(i) {
       if (destroyed) return;
@@ -611,6 +731,60 @@ export function mountSlider(root, opts) {
     updateModelName(name) {
       if (destroyed) return;
       setText(modelNameEl, name ?? "");
+      renderModelRowLabel();
+    },
+    /** Whether the `Model ›` row opens the model list (false when ≤ 1 model). */
+    updateModelInteractive(interactive) {
+      if (destroyed) return;
+      const on = Boolean(interactive);
+      setData(modelRow, "cesInteractive", on ? "1" : "0");
+      modelRow.tabIndex = on ? 0 : -1;
+      setAttr(modelRow, "aria-disabled", String(!on));
+    },
+    /** fast: { enabled, mode, hasUltrafast, disabled } | null — null hides the bolt toggle. */
+    updateFast(fast) {
+      if (destroyed) return;
+      fastState = fast
+        ? {
+            enabled: Boolean(fast.enabled),
+            mode: fast.mode ?? (fast.enabled ? "fast" : "standard"),
+            hasUltrafast: Boolean(fast.hasUltrafast),
+            disabled: Boolean(fast.disabled),
+          }
+        : null;
+      renderFast();
+    },
+    /** Return the semantic role of the focused control inside this card, or null. */
+    focusedRole() {
+      if (destroyed) return null;
+      const ae = document.activeElement;
+      if (!ae || !card.contains(ae)) return null;
+      if (ae === fastBtn) return "fast";
+      if (ae === ultrafastBtn) return "ultrafast";
+      if (ae === modelRow) return "model";
+      if (ae === autoBtn) return "auto";
+      if (ae === track) return "track";
+      return "track";
+    },
+    /** Restore focus to a previously captured semantic role, falling back to track. */
+    focusRole(role) {
+      if (destroyed) return false;
+      const map = { fast: fastBtn, ultrafast: ultrafastBtn, model: modelRow, auto: autoBtn, track };
+      const preferred = map[role];
+      const candidates = [preferred, track, modelRow, fastBtn, ultrafastBtn, autoBtn];
+      for (const el of candidates) {
+        if (el && el.isConnected && !el.hidden && !el.disabled && el.tabIndex !== -1) {
+          el.focus?.({ preventScroll: true });
+          return true;
+        }
+      }
+      return false;
+    },
+    /** Focusable controls of this view, in visual & DOM Tab order. */
+    focusables() {
+      if (destroyed) return [];
+      return [fastBtn, ultrafastBtn, modelRow, track, autoBtn].filter((el) =>
+        el && !el.hidden && !el.disabled && el.tabIndex !== -1);
     },
     destroy,
   };
