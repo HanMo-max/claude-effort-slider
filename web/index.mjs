@@ -16,12 +16,15 @@ const POPOVER_WIDTH = 288;
 const EDGE_PADDING = 8;
 const SIDE_OFFSET = 6;
 
-// ── Host CSS-module helpers (class names look like `_68lQha_trigger`) ────────
+// ── Host CSS-module helpers ─────────────────────────────────────────────────
+// Vite has emitted both `_68lQha_trigger` and `_trigger_e4zr7_10`. Match the
+// stable local name as a complete segment, never a hash position or line number.
 
 function hasLocal(el, local) {
   if (!el?.classList) return false;
-  const suffix = `_${local}`;
-  for (const name of el.classList) if (name.endsWith(suffix)) return true;
+  for (const name of el.classList) {
+    if (name.includes("_") && name.split("_").includes(local)) return true;
+  }
   return false;
 }
 
@@ -106,9 +109,16 @@ function findSpeedMenu() {
 
 function isModelTrigger(el) {
   if (!el || el.tagName !== "BUTTON" || el.getAttribute("aria-haspopup") !== "menu") return false;
-  if (hasLocal(el, "trigger") && childLocal(el, "triggerLabel")) return true;
   const aria = el.getAttribute("aria-label") ?? "";
-  return /^(?:Select model(?:$|, current )|选择模型(?:$|，当前 ))/.test(aria);
+  if (/^(?:Select model(?:$|, current )|选择模型(?:$|，当前 ))/.test(aria)) return true;
+  // Other composer controls (for example Permission) also use trigger/triggerLabel.
+  // The structural fallback must retain the model component's root and composer scope.
+  return Boolean(
+    el.closest("[data-composer-card], [data-composer-dock], [data-composer-input]")
+    && hasLocal(el.parentElement, "root")
+    && hasLocal(el, "trigger")
+    && childLocal(el, "triggerLabel")
+  );
 }
 
 function findModelRoots(scope) {
