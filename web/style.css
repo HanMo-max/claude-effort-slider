@@ -28,6 +28,57 @@ body[data-cx-ext-claude-effort-slider-driving] > [id$="-menu"][aria-busy],
 
 /* ── Composer model button ───────────────────────────────────────────────── */
 
+/* Restore the host's native appearance when another extension styles the same
+   button. The element types keep these rules above third-party attribute-only
+   selectors without depending on their private marks. */
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot],
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal] {
+  min-height: 0 !important;
+  border: none !important;
+  border-radius: var(--dsw-radius-sm, 6px) !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--dsw-alias-label-secondary, inherit) !important;
+}
+
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot]:hover:not(:disabled),
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal]:hover:not(:disabled),
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot][data-cx-ext-claude-effort-slider-open],
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal][data-cx-ext-claude-effort-slider-open],
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot][aria-expanded="true"],
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal][aria-expanded="true"] {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(20, 20, 19, 0.055)) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body[data-ds-dark-theme] button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot]:hover:not(:disabled),
+body[data-ds-dark-theme] button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal]:hover:not(:disabled),
+body[data-ds-dark-theme] button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot][data-cx-ext-claude-effort-slider-open],
+body[data-ds-dark-theme] button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal][data-cx-ext-claude-effort-slider-open],
+body[data-ds-dark-theme] button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot][aria-expanded="true"],
+body[data-ds-dark-theme] button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal][aria-expanded="true"],
+body.ds-dark-theme button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot]:hover:not(:disabled),
+body.ds-dark-theme button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal]:hover:not(:disabled),
+body.ds-dark-theme button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot][data-cx-ext-claude-effort-slider-open],
+body.ds-dark-theme button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal][data-cx-ext-claude-effort-slider-open],
+body.ds-dark-theme button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot][aria-expanded="true"],
+body.ds-dark-theme button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal][aria-expanded="true"] {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08)) !important;
+}
+
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot]:focus-visible:not([data-selection-focus]),
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal]:focus-visible:not([data-selection-focus]) {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, var(--ces-trigger-dot, #C86E4B))) !important;
+}
+
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-dot]:disabled,
+html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-minimal]:disabled {
+  color: var(--dsw-alias-label-dimmed, var(--dsw-alias-label-secondary, inherit)) !important;
+}
+
 [data-cx-ext-claude-effort-slider-trigger-dot]::before {
   content: "";
   display: inline-block;
@@ -38,10 +89,6 @@ body[data-cx-ext-claude-effort-slider-driving] > [id$="-menu"][aria-busy],
   background: var(--ces-trigger-dot, #C86E4B);
   transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
   flex: none;
-}
-
-[data-cx-ext-claude-effort-slider-open] {
-  background: rgba(20, 20, 19, 0.055);
 }
 
 .ces-trigger-fast {
@@ -80,10 +127,6 @@ body[data-cx-ext-claude-effort-slider-driving] > [id$="-menu"][aria-busy],
 body[data-ds-dark-theme] [data-cx-ext-claude-effort-slider-trigger-dot]::before,
 body.ds-dark-theme [data-cx-ext-claude-effort-slider-trigger-dot]::before {
   background: var(--ces-trigger-dot, #DF8263);
-}
-body[data-ds-dark-theme] [data-cx-ext-claude-effort-slider-open],
-body.ds-dark-theme [data-cx-ext-claude-effort-slider-open] {
-  background: rgba(255, 255, 255, 0.08);
 }
 body[data-ds-dark-theme] .ces-trigger-fast,
 body.ds-dark-theme .ces-trigger-fast {
