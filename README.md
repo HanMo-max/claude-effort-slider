@@ -15,7 +15,7 @@ A pure-frontend [CodexHost](https://github.com/BytePioneer-AI/codex-host) Host E
 - **Model list**: follows the host order with favorites first, a search box above 8 models, the refresh button, and in-place star/unstar.
 - **Fast & Ultrafast bolts**: the standalone speed control moves into the card — single bolt (`⚡`, top-left) toggles `Fast`, and on Ultrafast-capable models a distinct twin bolt (`⚡⚡`, top-right) toggles `Ultrafast`. The composer button mirrors the active single or twin bolt before the model name.
 - **Per-tier high-contrast spectrum & backwards particles**: each tier has a distinct minimalist color (`None` sage → `Low` emerald → `Medium` golden amber → `High` terracotta → `Extra High` crimson → `Max` plum → `Ultra` flowing violet) synced across the tier title, card model row, slider fill, and composer model name (WCAG AA compliant in light and dark). Enabling `Fast` activates backwards-streaming particles while keeping the tier color; `Maxed + Fast` accelerates them further, and `Ultrafast` engages a denser 3rd warp particle layer.
-- **Tactile magnetic slider**: strong detents with spring snapping, a locked popover anchor once opened (no jitter when label width changes), and an `Auto` capsule when offered.
+- **Tactile magnetic slider & Persistent mode**: strong detents with spring snapping, a locked popover anchor once opened (no jitter when label width changes), an `Auto` capsule when offered, and on Persistent-capable models an independent circular `∞` button supporting direct click (~260ms liquid metaball merge) or drag-past-`Ultra` 1s hold confirmation (left-to-right purple title fill + `∞` stroke progress) with HiDPI clockwise orbital particle circulation inside the track.
 - **Bilingual & keyboard complete**: Follow Host / 中文 / English; `←/→/↑/↓`, `Home/End`, `Enter/Space` on the slider; `↑/↓`, `Enter` in search, `Tab` cycling and `Esc` to close.
 - **Standalone**: a built-in Claude palette for light and dark that follows the host theme (`body[data-ds-dark-theme]`). No other extension is required.
 - **Pure frontend (`web` + `page`, no `backend`)**: selection, favorites, refresh and errors are still handled by CodexHost's own model control, whose official menu is opened invisibly for a moment to read or click.
@@ -36,7 +36,7 @@ Open CodexHost **Extensions** workspace, search for **`claude-effort-slider`**, 
 
 ### From GitHub Release `.zip`
 
-1. Download `claude-effort-slider-v1.2.0.zip` from [Releases](https://github.com/HanMo-max/claude-effort-slider/releases/latest).
+1. Download `claude-effort-slider-v1.3.0.zip` from [Releases](https://github.com/HanMo-max/claude-effort-slider/releases/latest).
 2. Import the `.zip` file in CodexHost **Extensions → Import** and enable it.
 
 ## Development
@@ -50,7 +50,8 @@ node --check shared/*.mjs web/index.mjs page/index.mjs
 - `page/index.mjs` & `page/style.css` — Cross-platform Studio preview & preferences page.
 - `shared/tiers.mjs` — Reasoning tier parsing & bilingual normalization.
 - `shared/settings.mjs` — Settings defaults, normalization, and locale resolution.
-- `shared/slider-core.mjs` — Shared magnetic detent slider widget (with the Fast bolt toggle).
+- `shared/slider-core.mjs` — Shared magnetic detent slider widget (with Fast/Ultrafast bolts and Persistent `∞` metaball/hold interactions).
+- `shared/persistent-canvas.mjs` — HiDPI 2D Canvas orbital particle circulation renderer for Persistent mode.
 - `shared/model-list.mjs` — Shared in-popover model list view.
 - `shared/picker-view.mjs` — Two-view shell (slider ⇄ model list), focus and keyboard handling.
 - `shared/icons.mjs` — Inline SVG icons.
