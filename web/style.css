@@ -110,6 +110,40 @@ html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-
 [data-cx-ext-claude-effort-slider-tier-max] { --ces-trigger-ink: #7A2A94; --ces-trigger-dot: #A549C2; }
 [data-cx-ext-claude-effort-slider-tier-maxed-violet] { --ces-trigger-ink: #5738E6; --ces-trigger-dot: #6545F5; }
 [data-cx-ext-claude-effort-slider-tier-maxed-terracotta] { --ces-trigger-ink: #9E3C1B; --ces-trigger-dot: #C86E4B; }
+[data-cx-ext-claude-effort-slider-tier-persistent] {
+  --ces-trigger-ink: #5B21B6;
+  --ces-trigger-dot: #7C3AED;
+  --ces-persistent-highlight: #7C3AED;
+}
+
+.ces-trigger-fast-mount {
+  order: -1;
+}
+
+.ces-trigger-persistent-mount {
+  order: 2;
+}
+
+[data-cx-ext-claude-effort-slider-trigger-chevron] {
+  order: 3;
+}
+
+.ces-trigger-persistent {
+  margin-left: 4px;
+  color: var(--ces-persistent-highlight, #7C3AED);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-cx-ext-claude-effort-slider-tier-persistent] [data-cx-ext-claude-effort-slider-trigger-effort] {
+  color: var(--ces-persistent-highlight, #7C3AED) !important;
+  font-weight: 600 !important;
+}
+
+[data-cx-ext-claude-effort-slider-persistent-tag] [data-cx-ext-claude-effort-slider-trigger-effort] {
+  display: none !important;
+}
 
 [data-cx-ext-claude-effort-slider-tier-none] [data-cx-ext-claude-effort-slider-trigger-label],
 [data-cx-ext-claude-effort-slider-tier-low] [data-cx-ext-claude-effort-slider-trigger-label],
@@ -119,7 +153,8 @@ html body button[aria-haspopup="menu"][data-cx-ext-claude-effort-slider-trigger-
 [data-cx-ext-claude-effort-slider-tier-xhigh] [data-cx-ext-claude-effort-slider-trigger-label],
 [data-cx-ext-claude-effort-slider-tier-max] [data-cx-ext-claude-effort-slider-trigger-label],
 [data-cx-ext-claude-effort-slider-tier-maxed-violet] [data-cx-ext-claude-effort-slider-trigger-label],
-[data-cx-ext-claude-effort-slider-tier-maxed-terracotta] [data-cx-ext-claude-effort-slider-trigger-label] {
+[data-cx-ext-claude-effort-slider-tier-maxed-terracotta] [data-cx-ext-claude-effort-slider-trigger-label],
+[data-cx-ext-claude-effort-slider-tier-persistent] [data-cx-ext-claude-effort-slider-trigger-label] {
   color: var(--ces-trigger-ink) !important;
   transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -156,6 +191,12 @@ body[data-ds-dark-theme] [data-cx-ext-claude-effort-slider-tier-maxed-violet],
 body.ds-dark-theme [data-cx-ext-claude-effort-slider-tier-maxed-violet] { --ces-trigger-ink: #C4ABFF; --ces-trigger-dot: #A978FF; }
 body[data-ds-dark-theme] [data-cx-ext-claude-effort-slider-tier-maxed-terracotta],
 body.ds-dark-theme [data-cx-ext-claude-effort-slider-tier-maxed-terracotta] { --ces-trigger-ink: #F2A68A; --ces-trigger-dot: #DF8263; }
+body[data-ds-dark-theme] [data-cx-ext-claude-effort-slider-tier-persistent],
+body.ds-dark-theme [data-cx-ext-claude-effort-slider-tier-persistent] {
+  --ces-trigger-ink: #C4B5FD;
+  --ces-trigger-dot: #A78BFA;
+  --ces-persistent-highlight: #DDD6FE;
+}
 
 /* ── Design tokens: built-in Claude palette (light default) ──────────────── */
 
@@ -197,6 +238,14 @@ body.ds-dark-theme [data-cx-ext-claude-effort-slider-tier-maxed-terracotta] { --
   --ces-selected-wash: rgba(200, 110, 75, 0.09);
   --ces-star: #C8822F;
   --ces-violet: #6545F5;
+  --ces-persist-purple: #5B21B6;
+  --ces-persist-title: #4C1D95;
+  --ces-persist-title-muted: #98938A;
+  --ces-persist-icon-muted: #5A5751;
+  --ces-persist-btn-bg: #FFFFFF;
+  --ces-persist-btn-ring: rgba(20, 20, 19, 0.12);
+  --ces-persist-tooltip-bg: #18181B;
+  --ces-persist-tooltip-ink: #FFFFFF;
   --ces-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
   --ces-ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
@@ -241,6 +290,14 @@ body.ds-dark-theme .ces-host {
   --ces-selected-wash: rgba(223, 130, 99, 0.13);
   --ces-star: #E3A25A;
   --ces-violet: #C0A6FF;
+  --ces-persist-purple: #6D28D9;
+  --ces-persist-title: #C4B5FD;
+  --ces-persist-title-muted: #7E7870;
+  --ces-persist-icon-muted: #A69F97;
+  --ces-persist-btn-bg: #3A3835;
+  --ces-persist-btn-ring: rgba(255, 255, 255, 0.14);
+  --ces-persist-tooltip-bg: #111113;
+  --ces-persist-tooltip-ink: #FAF8F5;
   color-scheme: dark;
 }
 
@@ -325,10 +382,22 @@ body.ds-dark-theme .ces-host {
   flex-direction: column;
   align-items: center;
   width: 100%;
+  max-height: var(--ces-available-height, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px 18px 17px;
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
+}
+
+@media (max-height: 420px) {
+  .ces-card {
+    padding: 12px 16px 12px;
+  }
+  .ces-header {
+    margin-bottom: 10px;
+  }
 }
 
 /* ── Fast bolt toggle (top-left; out of flow so the title stays centered) ── */
@@ -579,6 +648,80 @@ body.ds-dark-theme .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[d
   color: currentColor;
 }
 
+@keyframes ces-persist-aura {
+  0%, 100% {
+    box-shadow:
+      0 0 14px -2px rgba(91, 33, 182, 0.48),
+      0 0 28px -5px rgba(124, 58, 237, 0.34);
+  }
+  50% {
+    box-shadow:
+      0 0 22px 0px rgba(124, 58, 237, 0.66),
+      0 0 38px -4px rgba(167, 139, 250, 0.44);
+  }
+}
+
+/* Persistent title & subrow hold-hint crossfade (minmax(0,1fr) prevents long model overflow, P3-02) */
+.ces-subrow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 24px;
+}
+.ces-subrow > .ces-model-row,
+.ces-subrow > .ces-hold-hint {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-width: 100%;
+}
+.ces-hold-hint {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ces-text-2);
+  opacity: 0;
+  transform: translate3d(0, 3px, 0);
+  pointer-events: none;
+  transition: opacity 160ms var(--ces-ease), transform 180ms var(--ces-ease);
+}
+.ces-card[data-ces-persist-stage="holding"] .ces-model-row {
+  opacity: 0;
+  pointer-events: none;
+}
+.ces-card[data-ces-persist-stage="holding"] .ces-hold-hint {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.ces-card[data-ces-persist-stage="holding"] .ces-title-text {
+  background: linear-gradient(
+    90deg,
+    var(--ces-persist-title) 0%,
+    var(--ces-persist-title) var(--ces-hold-pct, 0%),
+    var(--ces-persist-title-muted) var(--ces-hold-pct, 0%),
+    var(--ces-persist-title-muted) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ces-card[data-ces-persistent="1"] {
+  --ces-tier-ink: var(--ces-persist-title);
+}
+.ces-card[data-ces-persistent="1"] .ces-title {
+  color: var(--ces-persist-title);
+  text-shadow: 0 0 18px rgba(109, 40, 217, 0.28);
+}
+body[data-ds-dark-theme] .ces-card[data-ces-persistent="1"] .ces-title,
+body.ds-dark-theme .ces-card[data-ces-persistent="1"] .ces-title {
+  text-shadow: 0 0 20px rgba(167, 139, 250, 0.46);
+}
+.ces-card[data-ces-persistent="1"] .ces-fast[data-ces-on="1"] {
+  color: var(--ces-violet);
+}
+
 /* ── Model switcher row (`ChatGPT 6.2 Sol ›`) ────────────────────────────── */
 
 .ces-model-row {
@@ -586,7 +729,9 @@ body.ds-dark-theme .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[d
   align-items: center;
   justify-content: center;
   gap: 3px;
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   padding: 3px 10px;
   font-family: "Anthropic Sans", "ClaudeStyle Inter", -apple-system, BlinkMacSystemFont,
     "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -616,6 +761,7 @@ body.ds-dark-theme .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[d
 }
 
 .ces-model-name {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -927,21 +1073,50 @@ body.ds-dark-theme .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[d
   box-sizing: border-box;
 }
 
+.ces-track-row {
+  position: relative;
+  width: 100%;
+  height: 32px;
+}
+
 .ces-track {
   position: relative;
+  z-index: 1;
   height: 32px;
   width: 100%;
   border-radius: 999px;
-  background: var(--ces-track-bg);
-  box-shadow: inset 0 0 0 1px var(--ces-track-ring);
+  background: transparent;
   cursor: pointer;
   touch-action: none;
   outline: none;
   box-sizing: border-box;
 }
 
+.ces-track-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--ces-track-bg);
+  box-shadow: inset 0 0 0 1px var(--ces-track-ring);
+  pointer-events: none;
+  transition: width 260ms var(--ces-spring), box-shadow 180ms var(--ces-ease);
+}
+
+.ces-card[data-ces-has-persistent="1"] .ces-track-rail {
+  width: calc(100% - 40px);
+}
+.ces-card[data-ces-persistent="1"] .ces-track-rail {
+  width: 100%;
+}
+.ces-card[data-ces-dragging="1"] .ces-track-rail {
+  transition: none;
+}
+
 /* Focus ring ONLY for keyboard users, never on pointer click */
-.ces-track:focus-visible {
+.ces-track:focus-visible .ces-track-rail {
   box-shadow:
     inset 0 0 0 1px var(--ces-track-ring),
     0 0 0 2.5px color-mix(in srgb, var(--ces-accent) 42%, transparent);
@@ -949,6 +1124,7 @@ body.ds-dark-theme .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[d
 
 .ces-fill {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 0;
   height: 100%;
@@ -963,6 +1139,15 @@ body.ds-dark-theme .ces-host[data-ces-ultra-style="codex-amethyst"] .ces-title[d
     background 240ms var(--ces-ease),
     box-shadow 260ms var(--ces-ease);
   will-change: width;
+}
+
+.ces-orbit-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .ces-shimmer {
@@ -1216,7 +1401,7 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
     ces-max-aura 2.2s ease-in-out infinite;
 }
 
-.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"] .ces-track--max-burst {
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"] .ces-track--max-burst .ces-track-rail {
   animation: ces-max-burst 480ms var(--ces-ease);
 }
 
@@ -1236,7 +1421,7 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
     ces-max-aura-terracotta 2.4s ease-in-out infinite;
 }
 
-.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"] .ces-track--max-burst {
+.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"] .ces-track--max-burst .ces-track-rail {
   animation: ces-max-burst-terracotta 480ms var(--ces-ease);
 }
 
@@ -1245,13 +1430,13 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
 }
 
 /* Maxed + Fast: preserve maxed palette, accelerate particles & energy wave backwards */
-.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"] .ces-fill {
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"]:not([data-ces-persistent="1"]):not([data-ces-persist-stage="holding"]) .ces-fill {
   animation:
     ces-max-flow 1.15s linear infinite reverse,
     ces-max-aura 1.4s ease-in-out infinite;
 }
 
-.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"] .ces-fill {
+.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"]:not([data-ces-persistent="1"]):not([data-ces-persist-stage="holding"]) .ces-fill {
   animation:
     ces-max-flow 1.2s linear infinite reverse,
     ces-max-aura-terracotta 1.4s ease-in-out infinite;
@@ -1271,13 +1456,13 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
   animation: ces-shimmer-back 0.9s cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
 
-.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"][data-ces-fast-mode="ultrafast"] .ces-fill {
+.ces-host[data-ces-ultra-style="codex-amethyst"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"][data-ces-fast-mode="ultrafast"]:not([data-ces-persistent="1"]):not([data-ces-persist-stage="holding"]) .ces-fill {
   animation:
     ces-max-flow 0.68s linear infinite reverse,
     ces-max-aura 1.05s ease-in-out infinite;
 }
 
-.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"][data-ces-fast-mode="ultrafast"] .ces-fill {
+.ces-host[data-ces-ultra-style="claude-terracotta"] .ces-card[data-ces-maxed="1"][data-ces-fast="1"][data-ces-fast-mode="ultrafast"]:not([data-ces-persistent="1"]):not([data-ces-persist-stage="holding"]) .ces-fill {
   animation:
     ces-max-flow 0.72s linear infinite reverse,
     ces-max-aura-terracotta 1.05s ease-in-out infinite;
@@ -1306,6 +1491,200 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
   box-shadow:
     0 2px 10px rgba(108, 76, 245, 0.36),
     0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+/* Persistent deep cosmic midnight-violet gradient & orbital stardust mode */
+.ces-host[data-ces-ultra-style] .ces-card[data-ces-level="persistent"] .ces-fill,
+.ces-host[data-ces-ultra-style] .ces-card[data-ces-persistent="1"] .ces-fill,
+.ces-host[data-ces-ultra-style] .ces-card[data-ces-persist-stage="holding"] .ces-fill {
+  background: linear-gradient(
+    90deg,
+    #251152 0%,
+    #3F1D80 28%,
+    #5A2CB3 54%,
+    #482192 78%,
+    #2E1263 100%
+  );
+  background-size: 220% 100%;
+  animation:
+    ces-max-flow 3.8s ease-in-out infinite,
+    ces-persist-aura 2.8s ease-in-out infinite;
+}
+
+.ces-card[data-ces-persistent="1"] .ces-particles,
+.ces-card[data-ces-persist-stage="holding"] .ces-particles,
+.ces-card[data-ces-persistent="1"] .ces-shimmer,
+.ces-card[data-ces-persist-stage="holding"] .ces-shimmer {
+  opacity: 0 !important;
+  animation: none !important;
+}
+.ces-card[data-ces-persistent="1"] .ces-dot {
+  opacity: 0;
+}
+.ces-card[data-ces-persistent="1"] .ces-thumb {
+  box-shadow:
+    0 2px 12px rgba(76, 29, 149, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.72);
+}
+.ces-card[data-ces-persistent="1"] .ces-track--max-burst .ces-track-rail {
+  animation: ces-max-burst 520ms var(--ces-ease);
+}
+
+/* Analytic SVG Metaball liquid fusion overlay */
+.ces-metaball-svg {
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 100%;
+  height: 44px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 5;
+}
+.ces-metaball-group {
+  fill: var(--ces-thumb-bg);
+  filter:
+    drop-shadow(0 2px 7px rgba(20, 20, 19, 0.20))
+    drop-shadow(0 0 1px rgba(20, 20, 19, 0.14));
+}
+body[data-ds-dark-theme] .ces-metaball-group,
+body.ds-dark-theme .ces-metaball-group {
+  filter:
+    drop-shadow(0 3px 9px rgba(0, 0, 0, 0.50))
+    drop-shadow(0 0 8px rgba(139, 92, 246, 0.30));
+}
+
+.ces-card[data-ces-metaball="1"] .ces-thumb {
+  opacity: 0;
+  transition: none;
+}
+
+/* Independent circular ∞ Persistent button (porcelain circle matching reference recording) */
+.ces-persist-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ces-persist-btn-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--ces-persist-btn-ring),
+    0 1px 3px rgba(20, 20, 19, 0.08);
+  color: var(--ces-persist-icon-muted);
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color 180ms var(--ces-ease),
+    box-shadow 180ms var(--ces-ease),
+    color 180ms var(--ces-ease),
+    transform 160ms var(--ces-spring);
+}
+.ces-persist-btn:hover:not(:disabled) {
+  color: var(--ces-text);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ces-persist-purple) 26%, var(--ces-persist-btn-ring)),
+    0 2px 8px rgba(20, 20, 19, 0.12);
+  transform: scale(1.05);
+}
+.ces-persist-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.ces-persist-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ces-persist-btn:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--ces-persist-btn-ring),
+    0 0 0 2.5px color-mix(in srgb, var(--ces-persist-purple) 55%, transparent);
+}
+
+.ces-card[data-ces-metaball="1"] .ces-persist-btn {
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+}
+
+.ces-card[data-ces-persistent="1"] .ces-persist-btn {
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+  transform: none;
+}
+
+.ces-infinity-svg {
+  display: block;
+  overflow: visible;
+}
+.ces-infinity-base {
+  opacity: 0.92;
+  transition: opacity 180ms var(--ces-ease);
+}
+.ces-infinity-progress {
+  stroke: var(--ces-persist-purple);
+}
+.ces-card[data-ces-persistent="1"] .ces-infinity-base {
+  opacity: 0;
+}
+
+/* Sleek black pill Persistent hover tooltip — placed below the ∞ button to never cover model text */
+.ces-persist-tooltip {
+  position: absolute;
+  top: calc(100% + 6px);
+  bottom: auto;
+  right: -2px;
+  z-index: 8;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--ces-persist-tooltip-bg);
+  color: var(--ces-persist-tooltip-ink);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.96);
+  transition: opacity 140ms var(--ces-ease), transform 160ms var(--ces-ease);
+}
+.ces-persist-btn:hover:not(:disabled) .ces-persist-tooltip,
+.ces-persist-btn:focus-visible .ces-persist-tooltip {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.ces-card[data-ces-persistent="1"] .ces-persist-tooltip,
+.ces-card[data-ces-dragging="1"] .ces-persist-tooltip,
+.ces-card[data-ces-metaball="1"] .ces-persist-tooltip {
+  opacity: 0 !important;
+}
+
+/* Reserved-height auxiliary quota note under track (zero vertical track jump on activation, P2-10) */
+.ces-persist-note {
+  margin-top: 8px;
+  min-height: 16px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ces-text-2);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 180ms var(--ces-ease), visibility 0s linear 180ms;
+}
+.ces-persist-note[data-ces-shown="1"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 200ms var(--ces-ease), visibility 0s linear 0s;
 }
 
 /* Instant 60fps cursor tracking while dragging; crisp elastic snap on detent crossover */
@@ -1343,6 +1722,7 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
 /* Dots */
 .ces-dots {
   position: absolute;
+  z-index: 2;
   inset: 0;
   pointer-events: none;
 }
@@ -1383,6 +1763,7 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
 /* Thumb: 34px porcelain knob (1px proud over 32px pill, 1:1 with target) */
 .ces-thumb {
   position: absolute;
+  z-index: 4;
   top: 50%;
   width: 34px;
   height: 34px;
@@ -1460,6 +1841,13 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
 .ces-host[data-ces-motion="0"] .ces-particles,
 .ces-host[data-ces-motion="0"] .ces-shimmer,
 .ces-host[data-ces-motion="0"] .ces-track,
+.ces-host[data-ces-motion="0"] .ces-track-rail,
+.ces-host[data-ces-motion="0"] .ces-persist-btn,
+.ces-host[data-ces-motion="0"] .ces-persist-tooltip,
+.ces-host[data-ces-motion="0"] .ces-persist-note,
+.ces-host[data-ces-motion="0"] .ces-hold-hint,
+.ces-host[data-ces-motion="0"] .ces-infinity-base,
+.ces-host[data-ces-motion="0"] .ces-model-row,
 .ces-host[data-ces-motion="0"] .ces-thumb,
 .ces-host[data-ces-motion="0"] .ces-dot,
 .ces-host[data-ces-motion="0"] .ces-model-chevron {
@@ -1481,6 +1869,13 @@ body.ds-dark-theme .ces-card[data-ces-maxed="0"][data-ces-level="max"] {
   .ces-particles,
   .ces-shimmer,
   .ces-track,
+  .ces-track-rail,
+  .ces-persist-btn,
+  .ces-persist-tooltip,
+  .ces-persist-note,
+  .ces-hold-hint,
+  .ces-infinity-base,
+  .ces-model-row,
   .ces-thumb,
   .ces-dot,
   .ces-model-chevron,

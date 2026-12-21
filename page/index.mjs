@@ -14,9 +14,10 @@ const L = {
     title: "Claude Effort Studio",
     subtitle: "Live preview and preferences for the Effort Slider",
     previewHeading: "Live Preview",
-    previewDesc: "Drag to feel the magnetic snap and pull right for the maxed-out wave. Click the model name to open the model list; the bolt in the corner toggles Fast.",
+    previewDesc: "Drag to feel the magnetic snap, pull past Ultra and hold 1s (or click ∞) to engage Persistent orbital mode. Click the model name to switch models; top bolts toggle Fast / Ultrafast.",
     prefHeading: "Preferences",
     layoutLabel: "Tier layout",
+    layoutAstra: "GPT-6.3 Astra (∞)",
     layout6: "6-tier (Codex)",
     layout4: "4-tier (Claude)",
     layoutAuto: "With Auto",
@@ -42,6 +43,7 @@ const L = {
     noteCS: "Runs on its own with a built-in Claude palette that follows the host's light or dark theme. Best paired with Claude Style.",
     noteMTP: "⚠ If intelligence-picker or model-tier-picker is also enabled, disable it first. They replace the same model menu.",
     saved: "Saved",
+    modelRowAstra: "GPT-6.3 Astra",
     modelRow6: "ChatGPT 6.2 Sol",
     modelRow4: "Claude 4.5 Sonnet",
   },
@@ -49,9 +51,10 @@ const L = {
     title: "Claude 思考滑杆工作室",
     subtitle: "1:1 实时预览与偏好配置",
     previewHeading: "实时预览台",
-    previewDesc: "左右拖动感受磁吸与弹簧手感，拉到最右可预览满档流光。点击模型名切换到模型列表，左上角闪电可开关 Fast。",
+    previewDesc: "左右拖动感受磁吸与弹簧手感；拖过 Ultra 继续右拉并按住 1 秒（或直接点击右侧 ∞）即可激活持续模式与星尘环流。点击模型名切换模型，顶部闪电切换 Fast / Ultrafast。",
     prefHeading: "偏好配置",
     layoutLabel: "档位布局",
+    layoutAstra: "GPT-6.3 Astra (持续)",
     layout6: "6 档（Codex）",
     layout4: "4 档（Claude）",
     layoutAuto: "含自动档",
@@ -77,6 +80,7 @@ const L = {
     noteCS: "独立运行，内置 Claude 配色并跟随宿主明暗主题。搭配 Claude 风格主题食用风味更佳。",
     noteMTP: "⚠ 若同时启用了 intelligence-picker（Codex 风格模型选择器）或 model-tier-picker（思考换挡），请先关闭它们，它们接管的是同一个模型菜单。",
     saved: "已保存",
+    modelRowAstra: "GPT-6.3 Astra",
     modelRow6: "ChatGPT 6.2 Sol",
     modelRow4: "Claude 4.5 Sonnet",
   },
@@ -84,13 +88,57 @@ const L = {
 
 // Demo catalog for the preview (> 8 entries so search shows up).
 const DEMO_MODELS = [
-  "ChatGPT 6.2 Sol", "Claude 4.5 Sonnet", "Claude Opus 5.5", "Claude Haiku 5.5",
+  "GPT-6.3 Astra", "ChatGPT 6.2 Sol", "Claude 4.5 Sonnet", "Claude Opus 5.5", "Claude Haiku 5.5",
   "Gemini 3 Pro", "DeepSeek V4", "Qwen 3.5 Max", "Kimi K3", "GLM 5", "Grok 5",
 ];
 const NO_THINKING_MODELS = new Set(["Grok 5", "GLM 5"]);
+const PERSISTENT_MODELS = new Set(["GPT-6.3 Astra"]);
+const ULTRAFAST_MODELS = new Set(["GPT-6.3 Astra", "ChatGPT 6.2 Sol"]);
+
+function modelCapabilities(modelName, layoutKey) {
+  const noThinking = NO_THINKING_MODELS.has(modelName);
+  if (noThinking) {
+    return { noThinking: true, preset: null, hasAuto: false, hasPersistent: false, hasUltrafast: false };
+  }
+  const isAstra = PERSISTENT_MODELS.has(modelName);
+  const isUltrafast = ULTRAFAST_MODELS.has(modelName);
+  if (layoutKey === "layoutAuto") {
+    return {
+      noThinking: false,
+      preset: "layoutAuto",
+      hasAuto: true,
+      hasPersistent: isAstra,
+      hasUltrafast: false,
+    };
+  }
+  if (layoutKey === "layout4") {
+    return {
+      noThinking: false,
+      preset: "layout4",
+      hasAuto: false,
+      hasPersistent: isAstra,
+      hasUltrafast: false,
+    };
+  }
+  return {
+    noThinking: false,
+    preset: layoutKey === "layoutAstra" ? "layoutAstra" : "layout6",
+    hasAuto: false,
+    hasPersistent: isAstra,
+    hasUltrafast: isUltrafast,
+  };
+}
 
 function getTierPreset(key, isZh) {
   const presets = {
+    layoutAstra: [
+      { id: "low",    nativeLabel: isZh ? "轻度" : "Low"        },
+      { id: "medium", nativeLabel: isZh ? "中"   : "Medium"     },
+      { id: "high",   nativeLabel: isZh ? "高"   : "High"       },
+      { id: "xhigh",  nativeLabel: isZh ? "极高" : "Extra High" },
+      { id: "max",    nativeLabel: "Max"   },
+      { id: "ultra",  nativeLabel: "Ultra" },
+    ],
     layout6: [
       { id: "low",    nativeLabel: isZh ? "轻度" : "Low"       },
       { id: "medium", nativeLabel: isZh ? "中"   : "Medium"    },
@@ -112,7 +160,7 @@ function getTierPreset(key, isZh) {
       { id: "max",    nativeLabel: "Max" },
     ],
   };
-  return presets[key] ?? presets.layout6;
+  return presets[key] ?? presets.layoutAstra;
 }
 
 // ── mount ─────────────────────────────────────────────────────────────────
@@ -127,38 +175,59 @@ export async function mount(root, api) {
   }
 
   let locale = resolveEffectiveLocale(settings, hostLocale);
-  let previewLayout = "layout6";
+  let previewLayout = "layoutAstra";
   let previewDark = api.colorScheme === "dark";
   let sliderInstance = null;
   // Preview-only state (never persisted)
   let demoModel = null;
-  let demoFavorites = new Set(["Claude 4.5 Sonnet"]);
+  let demoFavorites = new Set(["GPT-6.3 Astra", "Claude 4.5 Sonnet"]);
   let demoFastMode = "standard";
   let demoRefreshing = false;
   let demoIndex = null;
   let demoAuto = false;
+  let demoPersistent = false;
   let refreshTimer = null;
   let savedTimer = null;
   let previewStage = null;
+  let composerPillEl = null;
   let savedEl = null;
 
   function demoState() {
     const isZh = locale === "zh-CN";
     const t = L[locale];
-    const current = demoModel ?? (previewLayout === "layout6" ? t.modelRow6 : t.modelRow4);
-    const noThinking = NO_THINKING_MODELS.has(current);
-    const stops = noThinking ? [] : getTierPreset(previewLayout, isZh);
-    const autoOption = !noThinking && previewLayout === "layoutAuto"
+    const defaultModel =
+      previewLayout === "layoutAstra" ? t.modelRowAstra
+      : previewLayout === "layout6" ? t.modelRow6
+      : t.modelRow4;
+    const current = demoModel ?? defaultModel;
+    const caps = modelCapabilities(current, previewLayout);
+    const stops = caps.noThinking ? [] : getTierPreset(caps.preset, isZh);
+    const autoOption = caps.hasAuto
       ? { id: "auto", nativeLabel: isZh ? "自动" : "Auto" }
       : null;
+    const persistentOption = caps.hasPersistent
+      ? { id: "persistent", nativeLabel: "Persistent" }
+      : null;
+
+    // Clamp preview state against the active model's real capabilities (P2-12)
+    if (!persistentOption && demoPersistent) demoPersistent = false;
+    if (!autoOption && demoAuto) demoAuto = false;
+    if (!caps.hasUltrafast && demoFastMode === "ultrafast") demoFastMode = "standard";
+
     const fav = DEMO_MODELS.filter((m) => demoFavorites.has(m));
     const rest = DEMO_MODELS.filter((m) => !demoFavorites.has(m));
-    const defaultIndex = previewLayout === "layout6" ? 3 : 2;
+    const defaultIndex = (caps.preset === "layoutAstra" || caps.preset === "layout6") ? 3 : 2;
+    const isPersistent = Boolean(demoPersistent && persistentOption);
+    const isAuto = Boolean(demoAuto && autoOption && !isPersistent);
     return {
       stops,
       autoOption,
-      currentIndex: demoAuto ? -1 : Math.min(demoIndex ?? defaultIndex, Math.max(0, stops.length - 1)),
-      isAuto: demoAuto && Boolean(autoOption),
+      persistentOption,
+      currentIndex: (isAuto || isPersistent || stops.length === 0)
+        ? -1
+        : Math.min(demoIndex ?? defaultIndex, Math.max(0, stops.length - 1)),
+      isAuto,
+      isPersistent,
       modelName: current,
       models: [...fav, ...rest].map((label) => ({
         key: label, label, checked: label === current, disabled: false,
@@ -167,7 +236,7 @@ export async function mount(root, api) {
       fast: {
         enabled: demoFastMode !== "standard",
         mode: demoFastMode,
-        hasUltrafast: previewLayout === "layout6",
+        hasUltrafast: caps.hasUltrafast,
         disabled: false,
       },
       refresh: { disabled: demoRefreshing, refreshing: demoRefreshing },
@@ -175,8 +244,45 @@ export async function mount(root, api) {
     };
   }
 
+  function updateComposerPreview(stop, isAuto, maxed) {
+    if (!composerPillEl) return;
+    const st = demoState();
+    const noThinking = st.stops.length === 0;
+    const isPers = !noThinking && (stop?.id === "persistent" || (!stop && st.isPersistent));
+    let tierKey = "neutral";
+    if (noThinking) tierKey = "neutral";
+    else if (isPers) tierKey = "persistent";
+    else if (isAuto) tierKey = "auto";
+    else if (maxed) tierKey = settings.ultraStyle === "claude-terracotta" ? "maxed-terracotta" : "maxed-violet";
+    else if (stop?.id) tierKey = stop.id;
+    else tierKey = "high";
+
+    composerPillEl.dataset.tier = tierKey;
+    composerPillEl.dataset.badge = settings.badgeStyle;
+    composerPillEl.dataset.fastMode = st.fast?.mode ?? "standard";
+    composerPillEl.dataset.motion = settings.motionEnabled ? "1" : "0";
+
+    const nameEl = composerPillEl.querySelector(".ces-page__composer-model");
+    const tagEl = composerPillEl.querySelector(".ces-page__composer-persistent");
+    const boltEl = composerPillEl.querySelector(".ces-page__composer-bolt");
+    if (nameEl) nameEl.textContent = st.modelName;
+    if (tagEl) tagEl.hidden = !isPers;
+    if (boltEl) {
+      boltEl.hidden = !st.fast?.enabled;
+      boltEl.textContent = st.fast?.mode === "ultrafast" ? "⚡⚡" : "⚡";
+    }
+  }
+
   function refreshPreview() {
-    if (!disposed && sliderInstance) sliderInstance.update(demoState());
+    if (!disposed && sliderInstance) {
+      const st = demoState();
+      sliderInstance.update(st);
+      const stop = st.isPersistent
+        ? st.persistentOption
+        : (st.isAuto ? null : st.stops[st.currentIndex]);
+      const maxed = !st.isPersistent && !st.isAuto && st.stops.length >= 2 && st.currentIndex === st.stops.length - 1;
+      updateComposerPreview(stop, st.isAuto, maxed);
+    }
   }
 
   function buildPreview() {
@@ -191,16 +297,39 @@ export async function mount(root, api) {
     const host = document.createElement("div");
     host.className = "ces-host";
     applySettingAttrs(host, settings);
-    previewStage.append(host);
+
+    composerPillEl = document.createElement("div");
+    composerPillEl.className = "ces-page__composer-pill";
+    composerPillEl.innerHTML = `
+      <span class="ces-page__composer-dot" aria-hidden="true"></span>
+      <span class="ces-page__composer-bolt" aria-hidden="true" hidden>⚡</span>
+      <span class="ces-page__composer-model"></span>
+      <span class="ces-page__composer-persistent" hidden>Persistent</span>
+      <span class="ces-page__composer-caret" aria-hidden="true">⌄</span>
+    `;
+
+    const stack = document.createElement("div");
+    stack.className = "ces-page__preview-stack";
+    stack.append(host, composerPillEl);
+    previewStage.append(stack);
 
     sliderInstance = mountPickerView(host, {
       settings,
       locale,
       signal: api.signal,
       onSelectTier(stop, isAuto) {
-        demoAuto = Boolean(isAuto);
-        if (!isAuto) demoIndex = demoState().stops.findIndex((s) => s.id === stop.id);
+        if (stop?.id === "persistent") {
+          demoPersistent = true;
+          demoAuto = false;
+        } else {
+          demoPersistent = false;
+          demoAuto = Boolean(isAuto);
+          if (!isAuto) demoIndex = demoState().stops.findIndex((s) => s.id === stop.id);
+        }
         return true;
+      },
+      onPreviewTier(stop, isAuto, maxed) {
+        updateComposerPreview(stop, isAuto, maxed);
       },
       onToggleFast(mode = "fast") {
         const want = mode === "ultrafast" ? "ultrafast" : "fast";
@@ -209,7 +338,16 @@ export async function mount(root, api) {
       },
       onSelectModel(key) {
         const wasCurrent = key === demoState().modelName;
-        demoModel = key;
+        if (!wasCurrent) {
+          demoModel = key;
+          demoPersistent = false;
+          demoAuto = false;
+          demoIndex = null;
+          const nextCaps = modelCapabilities(key, previewLayout);
+          if (!nextCaps.hasUltrafast && demoFastMode === "ultrafast") {
+            demoFastMode = "standard";
+          }
+        }
         refreshPreview();
         if (sliderInstance.sliderAvailable()) sliderInstance.setView("slider", { focus: true });
         else if (wasCurrent) sliderInstance.focus(true);
@@ -235,7 +373,7 @@ export async function mount(root, api) {
       },
       allowSearchRefocus: () => false,
     });
-    sliderInstance.update(demoState());
+    refreshPreview();
   }
 
   function showSaved() {
@@ -339,6 +477,7 @@ export async function mount(root, api) {
       <h2 class="ces-page__section-title">${t.previewHeading}</h2>
       <div class="ces-page__preview-controls">
         <div class="ces-page__seg" data-ces-seg="layout" role="radiogroup" aria-label="${t.layoutLabel}">
+          <button role="radio" data-value="layoutAstra" aria-checked="${previewLayout === "layoutAstra"}">${t.layoutAstra}</button>
           <button role="radio" data-value="layout6" aria-checked="${previewLayout === "layout6"}">${t.layout6}</button>
           <button role="radio" data-value="layout4" aria-checked="${previewLayout === "layout4"}">${t.layout4}</button>
           <button role="radio" data-value="layoutAuto" aria-checked="${previewLayout === "layoutAuto"}">${t.layoutAuto}</button>
@@ -372,7 +511,11 @@ export async function mount(root, api) {
         previewLayout = btn.dataset.value;
         demoIndex = null;
         demoAuto = false;
+        demoPersistent = false;
         demoModel = null;
+        if (previewLayout === "layout4" || previewLayout === "layoutAuto") {
+          if (demoFastMode === "ultrafast") demoFastMode = "standard";
+        }
       } else if (seg.dataset.cesSeg === "theme") {
         previewDark = btn.dataset.value === "dark";
       }

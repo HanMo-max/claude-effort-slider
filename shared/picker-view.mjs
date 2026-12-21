@@ -3,10 +3,11 @@
 import { mountSlider } from "./slider-core.mjs";
 import { mountModelList, isComposing } from "./model-list.mjs";
 
-function stopsSignature(stops, autoOption) {
+function stopsSignature(stops, autoOption, persistentOption) {
   return JSON.stringify([
     stops.map((s) => [s.id, s.nativeLabel, Boolean(s.disabled)]),
     autoOption ? [autoOption.id, Boolean(autoOption.disabled)] : null,
+    persistentOption ? [persistentOption.id, Boolean(persistentOption.disabled)] : null,
   ]);
 }
 
@@ -45,6 +46,8 @@ export function mountPickerView(host, opts) {
   let view = "slider";
   let slider = null;
   let sliderSig = null;
+  let lastModelIdentity = "";
+  let hostVisible = true;
   let destroyed = false;
   let heightTimer = null;
 
@@ -77,34 +80,45 @@ export function mountPickerView(host, opts) {
 
   const sliderAvailable = () => {
     if (!state) return false;
-    return state.stops.length + (state.autoOption ? 1 : 0) >= 2 && state.stops.length >= 1;
+    return state.stops.length + (state.autoOption ? 1 : 0) + (state.persistentOption ? 1 : 0) >= 2;
   };
   const effectiveView = () => (sliderAvailable() ? view : "list");
 
   function destroySlider() {
+    slider?.cancelInteraction?.();
     slider?.destroy();
     slider = null;
     sliderSig = null;
   }
 
+  function syncSliderVisibility() {
+    slider?.setVisible?.(hostVisible && effectiveView() === "slider");
+  }
+
   function buildSlider() {
     destroySlider();
     if (!sliderAvailable()) return;
-    sliderSig = stopsSignature(state.stops, state.autoOption);
+    sliderSig = stopsSignature(state.stops, state.autoOption, state.persistentOption);
+    lastModelIdentity = `${state.modelKey ?? ""}|${state.modelName ?? ""}|${state.modelAmbiguous ? "1" : "0"}`;
     slider = mountSlider(sliderPane, {
       stops: state.stops,
       autoOption: state.autoOption,
+      persistentOption: state.persistentOption,
       currentIndex: state.currentIndex,
       isAuto: state.isAuto,
+      isPersistent: state.isPersistent,
       settings,
       locale,
       modelName: state.modelName ?? "",
+      modelKey: state.modelKey ?? "",
+      modelAmbiguous: Boolean(state.modelAmbiguous),
       signal: opts.signal,
-      onSelect: (stop, isAuto) => opts.onSelectTier?.(stop, isAuto),
+      onSelect: (stop, isAuto, expectedIdentity) => opts.onSelectTier?.(stop, isAuto, expectedIdentity),
       onModelClick: () => setView("list", { focus: true, keyboard: true }),
       onFastToggle: (mode) => opts.onToggleFast?.(mode),
       onPreviewTier: (stop, isAuto, maxed) => opts.onPreviewTier?.(stop, isAuto, maxed),
     });
+    syncSliderVisibility();
   }
 
   function syncSlider() {
@@ -113,16 +127,31 @@ export function mountPickerView(host, opts) {
       destroySlider();
       return prevRole;
     }
-    const sig = stopsSignature(state.stops, state.autoOption);
+    const nextModelName = state.modelName ?? "";
+    const nextModelKey = state.modelKey ?? "";
+    const nextModelAmbiguous = Boolean(state.modelAmbiguous);
+    const nextIdentity = `${nextModelKey}|${nextModelName}|${nextModelAmbiguous ? "1" : "0"}`;
+    const modelChanged = Boolean(slider && (nextIdentity !== lastModelIdentity || state.pendingModelKey));
+    const sig = stopsSignature(state.stops, state.autoOption, state.persistentOption);
     let rebuilt = false;
     if (!slider || sig !== sliderSig) {
       buildSlider();
       rebuilt = true;
-    } else if (!state.holdTier) {
-      if (state.isAuto) slider.updateAuto(true);
-      else if (state.currentIndex >= 0) slider.updateIndex(state.currentIndex);
+    } else {
+      if (modelChanged) {
+        slider.cancelInteraction?.();
+        lastModelIdentity = nextIdentity;
+      }
+      if (!state.holdTier) {
+        slider.syncExternalState?.({
+          index: state.currentIndex,
+          isAuto: state.isAuto,
+          isPersistent: state.isPersistent,
+        });
+      }
     }
-    slider.updateModelName(state.modelName ?? "");
+    slider.updateModelIdentity?.({ key: nextModelKey, label: nextModelName, ambiguous: nextModelAmbiguous });
+    slider.updateModelName(nextModelName);
     slider.updateModelInteractive((state.models?.length ?? 0) > 1);
     slider.updateFast(state.fast ?? null);
     if (rebuilt && prevRole) slider.focusRole(prevRole);
@@ -133,12 +162,14 @@ export function mountPickerView(host, opts) {
     const active = effectiveView();
     shell.dataset.cesView = active;
     const sliderOn = active === "slider";
+    if (!sliderOn) slider?.cancelInteraction?.();
     sliderPane.dataset.cesActive = sliderOn ? "1" : "0";
     listPane.dataset.cesActive = sliderOn ? "0" : "1";
     sliderPane.inert = !sliderOn;
     listPane.inert = sliderOn;
     sliderPane.setAttribute("aria-hidden", String(!sliderOn));
     listPane.setAttribute("aria-hidden", String(sliderOn));
+    syncSliderVisibility();
   }
 
   function activePane() {
@@ -209,6 +240,13 @@ export function mountPickerView(host, opts) {
     if (isComposing(e)) return;
     const target = e.target instanceof HTMLElement ? e.target : null;
     if (e.key === "Escape") {
+      // Cancel active slider drag/hold/merge regardless of where focus sits inside the card (P1-02).
+      if (effectiveView() === "slider" && slider?.isInteracting?.()) {
+        e.preventDefault();
+        e.stopPropagation();
+        slider.cancelInteraction();
+        return;
+      }
       // The slider track handles its own Escape (cancel drag or close).
       if (target?.classList.contains("ces-track")) return;
       e.preventDefault();
@@ -259,7 +297,8 @@ export function mountPickerView(host, opts) {
       const before = state ? effectiveView() : null;
       const from = shell.offsetHeight;
       state = {
-        stops: [], autoOption: null, currentIndex: -1, isAuto: false, modelName: "",
+        stops: [], autoOption: null, persistentOption: null,
+        currentIndex: -1, isAuto: false, isPersistent: false, modelName: "",
         models: [], fast: null, refresh: null, notices: [], disabled: false, pendingModelKey: null,
         ...next,
       };
@@ -280,11 +319,23 @@ export function mountPickerView(host, opts) {
     },
     /** Reset to the default view (slider when available). */
     reset() {
+      slider?.cancelInteraction?.();
       view = "slider";
       list.clearSearch();
       list.resetScroll();
       cancelHeightAnimation();
       applyView();
+    },
+    cancelInteraction() {
+      return slider?.cancelInteraction?.() ?? false;
+    },
+    isInteracting() {
+      return slider?.isInteracting?.() ?? false;
+    },
+    setVisible(v) {
+      if (destroyed) return;
+      hostVisible = Boolean(v);
+      syncSliderVisibility();
     },
     cancelHeightAnimation,
     setView,
